@@ -795,7 +795,7 @@ async function importJSON(e){
  const file=e.target.files&&e.target.files[0];e.target.value="";if(!file)return;
  try{
   if(file.size>3000000)throw new Error(t("檔案大小超過 3 MB"));
-  const data=G.fileImport(await file.text());
+  const data=G.fileImport(await file.text(),{rejectCorrections:true});
   if(!projectCapacity())return;
   const p=newProject(data);state.projects.push(p);state.activeId=p.id;clearUndo();
   saveNow();$("projectsDialog").close();fit();refresh();toast(t("成功匯入：")+p.name);
