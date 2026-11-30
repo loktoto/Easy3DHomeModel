@@ -412,6 +412,7 @@ try{localStorage.setItem(key,locale)}catch(e){}
 const idx=locale==="zh-Hans"?1:0;
 const missing=new Set();
 const englishUI={
+ "Import would change supplied values. File not imported.":["匯入會修改原檔數值，已拒絕匯入。","导入会修改原文件数值，已拒绝导入。","La importación cambiaría valores del archivo. No se ha importado.","インポートにより元の値が変更されるため、読み込みを中止しました。","Der Import würde vorhandene Werte ändern. Datei nicht importiert.","L’importation modifierait des valeurs du fichier. Fichier non importé.","가져오면 원본 값이 변경되므로 파일을 가져오지 않았습니다.","A importação alteraria os valores fornecidos. Arquivo não importado."],
  "Check trace distance, opacity and offsets. Values are outside the allowed range or missing.":["請檢查描繪距離、透明度及偏移。數值超出允許範圍或未填寫。","请检查描绘距离、透明度和偏移。数值超出允许范围或未填写。","Comprueba la distancia, opacidad y desplazamientos. Faltan valores o están fuera del rango permitido.","距離、不透明度、オフセットを確認してください。値が範囲外か未入力です。","Prüfe Abstand, Deckkraft und Versatz. Werte fehlen oder liegen außerhalb des zulässigen Bereichs.","Vérifiez la distance, l’opacité et les décalages. Des valeurs manquent ou sont hors limites.","거리, 불투명도 및 오프셋을 확인하세요. 값이 범위를 벗어나거나 누락되었습니다.","Verifique a distância, opacidade e deslocamentos. Há valores ausentes ou fora do intervalo permitido."],
  "Another editor is open or changed local storage. Export your work, then close other editors and reload.":["另一個編輯器已開啟或修改本機資料。請匯出工作成果，關閉其他編輯器後重新載入。","另一个编辑器已打开或修改本地数据。请导出工作成果，关闭其他编辑器后重新加载。","Hay otro editor abierto o se modificaron los datos locales. Exporta tu trabajo, cierra los demás editores y recarga.","別のエディターが開いているか、ローカルデータが変更されました。作業をエクスポートし、他のエディターを閉じて再読み込みしてください。","Ein anderer Editor ist geöffnet oder lokale Daten wurden geändert. Exportiere deine Arbeit, schließe andere Editoren und lade neu.","Un autre éditeur est ouvert ou les données locales ont changé. Exportez votre travail, fermez les autres éditeurs et rechargez.","다른 편집기가 열려 있거나 로컬 데이터가 변경되었습니다. 작업을 내보내고 다른 편집기를 닫은 뒤 새로고침하세요.","Outro editor está aberto ou os dados locais foram alterados. Exporte seu trabalho, feche os outros editores e recarregue."],
  "Download unsaved editor backup":["下載未儲存編輯器備份","下载未保存编辑器备份","Descargar copia del editor sin guardar","未保存のエディターのバックアップをダウンロード","Ungesicherte Editor-Sicherung herunterladen","Télécharger la sauvegarde non enregistrée","저장되지 않은 편집기 백업 다운로드","Baixar backup do editor não salvo"],
@@ -802,9 +803,25 @@ function getBounds(model,floor){
  return {minX,maxX,minY,maxY,width:Math.max(.1,maxX-minX),height:Math.max(.1,maxY-minY),cx:(minX+maxX)/2,cy:(minY+maxY)/2,empty:false};
 }
 function fileExport(model){return JSON.stringify({format:SCHEMA,exportedAt:new Date().toISOString(),project:model},null,2);}
-function fileImport(text){
+// Inspect only fields supplied by the file; adding missing legacy defaults is safe.
+// Reject changed or discarded supplied values rather than silently altering geometry.
+function importCorrections(raw,clean){
+ const examples=[];let count=0;
+ const display=v=>v===undefined?"(removed)":typeof v==="object"&&v!==null?(Array.isArray(v)?"[array]":"[object]"):String(JSON.stringify(v)).slice(0,80);
+ function changed(path,a,b){count++;if(examples.length<12)examples.push(path+": "+display(a)+" → "+display(b));}
+ function walk(a,b,path){
+  if(a===b)return;
+  if(a===null||b===null||typeof a!=="object"||typeof b!=="object"||Array.isArray(a)!==Array.isArray(b)){changed(path,a,b);return;}
+  if(Array.isArray(a)){if(a.length!==b.length){changed(path+".length",a.length,b.length);return;}a.forEach((v,i)=>walk(v,b[i],path+"["+i+"]"));return;}
+  for(const k of Object.keys(a)){const next=path?path+"."+k:k;if(!Object.prototype.hasOwnProperty.call(b,k)){changed(next,a[k],undefined);continue;}walk(a[k],b[k],next);}
+ }
+ walk(raw,clean,"");return {count,examples};
+}
+function fileImport(text,{rejectCorrections=false}={}){
  if(text.length>3000000)throw new Error(t("檔案超過 3 MB 限制"));
- const obj=JSON.parse(text);return sanitize(obj&&obj.format===SCHEMA?obj.project:obj);
+ const obj=JSON.parse(text),raw=obj&&obj.format===SCHEMA?obj.project:obj,clean=sanitize(raw);
+ if(rejectCorrections){const {count,examples}=importCorrections(raw,clean);if(count)throw new Error(t("Import would change supplied values. File not imported.")+" ("+count+")\n"+examples.join("\n")+(count>examples.length?"\n…":""));}
+ return clean;
 }
 const units=["m","cm","mm","ft-in"];
 const factors={m:1,cm:100,mm:1000};
@@ -1898,7 +1915,7 @@ async function importJSON(e){
  const file=e.target.files&&e.target.files[0];e.target.value="";if(!file)return;
  try{
   if(file.size>3000000)throw new Error(t("檔案大小超過 3 MB"));
-  const data=G.fileImport(await file.text());
+  const data=G.fileImport(await file.text(),{rejectCorrections:true});
   if(!projectCapacity())return;
   const p=newProject(data);state.projects.push(p);state.activeId=p.id;clearUndo();
   saveNow();$("projectsDialog").close();fit();refresh();toast(t("成功匯入：")+p.name);

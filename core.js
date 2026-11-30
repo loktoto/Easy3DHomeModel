@@ -374,9 +374,25 @@ function getBounds(model,floor){
  return {minX,maxX,minY,maxY,width:Math.max(.1,maxX-minX),height:Math.max(.1,maxY-minY),cx:(minX+maxX)/2,cy:(minY+maxY)/2,empty:false};
 }
 function fileExport(model){return JSON.stringify({format:SCHEMA,exportedAt:new Date().toISOString(),project:model},null,2);}
-function fileImport(text){
+// Inspect only fields supplied by the file; adding missing legacy defaults is safe.
+// Reject changed or discarded supplied values rather than silently altering geometry.
+function importCorrections(raw,clean){
+ const examples=[];let count=0;
+ const display=v=>v===undefined?"(removed)":typeof v==="object"&&v!==null?(Array.isArray(v)?"[array]":"[object]"):String(JSON.stringify(v)).slice(0,80);
+ function changed(path,a,b){count++;if(examples.length<12)examples.push(path+": "+display(a)+" → "+display(b));}
+ function walk(a,b,path){
+  if(a===b)return;
+  if(a===null||b===null||typeof a!=="object"||typeof b!=="object"||Array.isArray(a)!==Array.isArray(b)){changed(path,a,b);return;}
+  if(Array.isArray(a)){if(a.length!==b.length){changed(path+".length",a.length,b.length);return;}a.forEach((v,i)=>walk(v,b[i],path+"["+i+"]"));return;}
+  for(const k of Object.keys(a)){const next=path?path+"."+k:k;if(!Object.prototype.hasOwnProperty.call(b,k)){changed(next,a[k],undefined);continue;}walk(a[k],b[k],next);}
+ }
+ walk(raw,clean,"");return {count,examples};
+}
+function fileImport(text,{rejectCorrections=false}={}){
  if(text.length>3000000)throw new Error(t("檔案超過 3 MB 限制"));
- const obj=JSON.parse(text);return sanitize(obj&&obj.format===SCHEMA?obj.project:obj);
+ const obj=JSON.parse(text),raw=obj&&obj.format===SCHEMA?obj.project:obj,clean=sanitize(raw);
+ if(rejectCorrections){const {count,examples}=importCorrections(raw,clean);if(count)throw new Error(t("Import would change supplied values. File not imported.")+" ("+count+")\n"+examples.join("\n")+(count>examples.length?"\n…":""));}
+ return clean;
 }
 const units=["m","cm","mm","ft-in"];
 const factors={m:1,cm:100,mm:1000};
