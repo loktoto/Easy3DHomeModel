@@ -1,0 +1,142 @@
+{
+  "phase": "before",
+  "ranAt": "2026-12-02T08:26:01.606Z",
+  "corePath": "C:\\Users\\TOTO\\AppData\\Local\\Temp\\e3d-head-round2\\core.js",
+  "baseUrl": "http://127.0.0.1:4175",
+  "matrix": {
+    "119-furniture-rotation": {
+      "label": "furniture[0].rotation",
+      "shouldReject": true,
+      "rejected": false,
+      "detail": ""
+    },
+    "119-furniture-locked": {
+      "label": "furniture[0].locked",
+      "shouldReject": true,
+      "rejected": false,
+      "detail": ""
+    },
+    "119-furniture-name": {
+      "label": "furniture[0].name",
+      "shouldReject": true,
+      "rejected": false,
+      "detail": ""
+    },
+    "119-furniture-floor": {
+      "label": "furniture[0].floor",
+      "shouldReject": true,
+      "rejected": false,
+      "detail": ""
+    },
+    "119-walls-thickness": {
+      "label": "walls[0].thickness",
+      "shouldReject": true,
+      "rejected": false,
+      "detail": ""
+    },
+    "119-walls-height": {
+      "label": "walls[0].height",
+      "shouldReject": true,
+      "rejected": false,
+      "detail": ""
+    },
+    "119-walls-floor": {
+      "label": "walls[0].floor",
+      "shouldReject": true,
+      "rejected": false,
+      "detail": ""
+    },
+    "119-door-height": {
+      "label": "openings[0].height",
+      "shouldReject": true,
+      "rejected": false,
+      "detail": ""
+    },
+    "119-window-height": {
+      "label": "openings[1].height",
+      "shouldReject": true,
+      "rejected": false,
+      "detail": ""
+    },
+    "119-window-sill": {
+      "label": "openings[1].sill",
+      "shouldReject": true,
+      "rejected": false,
+      "detail": ""
+    },
+    "119-project-name": {
+      "label": "name",
+      "shouldReject": true,
+      "rejected": false,
+      "detail": ""
+    },
+    "119-furniture-id": {
+      "label": "furniture[0].id",
+      "shouldReject": true,
+      "rejected": false,
+      "detail": ""
+    },
+    "121-x-250": {
+      "label": "furniture[0].x=250",
+      "shouldReject": true,
+      "rejected": false,
+      "detail": ""
+    },
+    "121-x-500": {
+      "label": "furniture[0].x=500",
+      "shouldReject": true,
+      "rejected": false,
+      "detail": ""
+    },
+    "121-x-1000": {
+      "label": "furniture[0].x=1000",
+      "shouldReject": true,
+      "rejected": false,
+      "detail": ""
+    },
+    "121-x-5": {
+      "label": "furniture[0].x=5",
+      "shouldReject": false,
+      "rejected": false,
+      "detail": ""
+    }
+  },
+  "ui": {
+    "119-furniture-locked": {
+      "alertMessage": null,
+      "furniture0": {
+        "x": 8.36,
+        "locked": false,
+        "name": "My sofa"
+      },
+      "projectName": "Custom plan"
+    },
+    "119-walls-thickness": {
+      "alertMessage": null,
+      "furniture0": {
+        "x": 8.36,
+        "locked": true,
+        "name": "My sofa"
+      },
+      "projectName": "Custom plan"
+    },
+    "119-project-name": {
+      "alertMessage": null,
+      "furniture0": {
+        "x": 8.36,
+        "locked": true,
+        "name": "My sofa"
+      },
+      "projectName": "匯入平面圖"
+    },
+    "121-x-500": {
+      "alertMessage": null,
+      "furniture0": {
+        "x": 500,
+        "locked": true,
+        "name": "My sofa"
+      },
+      "projectName": "Custom plan"
+    }
+  }
+}

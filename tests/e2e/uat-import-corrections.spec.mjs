@@ -4,7 +4,9 @@ const read=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
 test('UAT-081 rejects malformed supplied geometry without altering existing projects',async({page},info)=>{
  await page.goto('/?lang=en');await expect(page.locator('#saveStatus')).toHaveText(/Saved locally/i);
  const original=await read(page);
- const valid=await page.evaluate(()=>EasyHomeCore.demo());
+ // Import files must use the app's exported shape; a raw in-memory model omits
+ // normalised fields such as furniture floor and is not a valid exchange file.
+ const valid=await page.evaluate(()=>JSON.parse(EasyHomeCore.fileExport(EasyHomeCore.demo())).project);
  const bad=structuredClone(valid);bad.furniture[0].w=-5;bad.furniture[0].type='unknown';bad.walls[0].a.x='42';bad.floorCount=99;
  await page.locator('#projectsButton').click();
  const alert=page.waitForEvent('dialog');const upload=page.locator('#importFile').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});

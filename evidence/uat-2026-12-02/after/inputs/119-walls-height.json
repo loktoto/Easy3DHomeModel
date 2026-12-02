@@ -1,0 +1,713 @@
+{
+  "format": "easy-home-3d",
+  "project": {
+    "schema": "easy-home-3d",
+    "version": 1,
+    "name": "Custom plan",
+    "wallHeight": 2.7,
+    "wallThickness": 0.13,
+    "floorCount": 2,
+    "floorHeight": 3,
+    "walls": [
+      {
+        "id": "w0",
+        "a": {
+          "x": 0,
+          "y": 0
+        },
+        "b": {
+          "x": 11,
+          "y": 0
+        },
+        "thickness": 0.2,
+        "floor": 0
+      },
+      {
+        "id": "w1",
+        "a": {
+          "x": 11,
+          "y": 0
+        },
+        "b": {
+          "x": 11,
+          "y": 7
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 0
+      },
+      {
+        "id": "w2",
+        "a": {
+          "x": 11,
+          "y": 7
+        },
+        "b": {
+          "x": 0,
+          "y": 7
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 0
+      },
+      {
+        "id": "w3",
+        "a": {
+          "x": 0,
+          "y": 7
+        },
+        "b": {
+          "x": 0,
+          "y": 0
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 0
+      },
+      {
+        "id": "w4",
+        "a": {
+          "x": 0,
+          "y": 4.06
+        },
+        "b": {
+          "x": 11,
+          "y": 4.06
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 0
+      },
+      {
+        "id": "w5",
+        "a": {
+          "x": 3.52,
+          "y": 0
+        },
+        "b": {
+          "x": 3.52,
+          "y": 4.06
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 0
+      },
+      {
+        "id": "w6",
+        "a": {
+          "x": 5.72,
+          "y": 0
+        },
+        "b": {
+          "x": 5.72,
+          "y": 4.06
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 0
+      },
+      {
+        "id": "w7",
+        "a": {
+          "x": 0,
+          "y": 0
+        },
+        "b": {
+          "x": 11,
+          "y": 0
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 1
+      },
+      {
+        "id": "w8",
+        "a": {
+          "x": 11,
+          "y": 0
+        },
+        "b": {
+          "x": 11,
+          "y": 7
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 1
+      },
+      {
+        "id": "w9",
+        "a": {
+          "x": 11,
+          "y": 7
+        },
+        "b": {
+          "x": 0,
+          "y": 7
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 1
+      },
+      {
+        "id": "w10",
+        "a": {
+          "x": 0,
+          "y": 7
+        },
+        "b": {
+          "x": 0,
+          "y": 0
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 1
+      },
+      {
+        "id": "w11",
+        "a": {
+          "x": 0,
+          "y": 4.06
+        },
+        "b": {
+          "x": 11,
+          "y": 4.06
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 1
+      },
+      {
+        "id": "w12",
+        "a": {
+          "x": 3.52,
+          "y": 0
+        },
+        "b": {
+          "x": 3.52,
+          "y": 4.06
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 1
+      },
+      {
+        "id": "w13",
+        "a": {
+          "x": 5.72,
+          "y": 0
+        },
+        "b": {
+          "x": 5.72,
+          "y": 4.06
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 1
+      },
+      {
+        "id": "w14",
+        "a": {
+          "x": 5.5,
+          "y": 4.06
+        },
+        "b": {
+          "x": 5.5,
+          "y": 7
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 1
+      }
+    ],
+    "openings": [
+      {
+        "id": "o0",
+        "wallId": "w0",
+        "type": "door",
+        "width": 0.92,
+        "offset": 10.35,
+        "height": 2.4,
+        "sill": 0,
+        "floor": 0
+      },
+      {
+        "id": "o1",
+        "wallId": "w0",
+        "type": "window",
+        "width": 1.4,
+        "offset": 4.62,
+        "height": 1.5,
+        "sill": 1.2,
+        "floor": 0
+      },
+      {
+        "id": "o2",
+        "wallId": "w0",
+        "type": "window",
+        "width": 0.9,
+        "offset": 1.76,
+        "height": 0.9,
+        "sill": 0.95,
+        "floor": 0
+      },
+      {
+        "id": "o3",
+        "wallId": "w1",
+        "type": "window",
+        "width": 1.2,
+        "offset": 2.233,
+        "height": 1.1,
+        "sill": 0.9,
+        "floor": 0
+      },
+      {
+        "id": "o4",
+        "wallId": "w2",
+        "type": "window",
+        "width": 1.2,
+        "offset": 5.5,
+        "height": 1.1,
+        "sill": 0.9,
+        "floor": 0
+      },
+      {
+        "id": "o5",
+        "wallId": "w4",
+        "type": "door",
+        "width": 0.82,
+        "offset": 5.5,
+        "height": 2.05,
+        "sill": 0,
+        "floor": 0
+      },
+      {
+        "id": "o6",
+        "wallId": "w5",
+        "type": "door",
+        "width": 0.78,
+        "offset": 2.3547999999999996,
+        "height": 2.05,
+        "sill": 0,
+        "floor": 0
+      },
+      {
+        "id": "o7",
+        "wallId": "w6",
+        "type": "door",
+        "width": 0.78,
+        "offset": 1.7051999999999998,
+        "height": 2.05,
+        "sill": 0,
+        "floor": 0
+      },
+      {
+        "id": "o8",
+        "wallId": "w7",
+        "type": "door",
+        "width": 0.92,
+        "offset": 10.35,
+        "height": 2.05,
+        "sill": 0,
+        "floor": 1
+      },
+      {
+        "id": "o9",
+        "wallId": "w7",
+        "type": "window",
+        "width": 1.4,
+        "offset": 4.62,
+        "height": 1.1,
+        "sill": 0.9,
+        "floor": 1
+      },
+      {
+        "id": "o10",
+        "wallId": "w7",
+        "type": "window",
+        "width": 0.9,
+        "offset": 1.76,
+        "height": 0.9,
+        "sill": 0.95,
+        "floor": 1
+      },
+      {
+        "id": "o11",
+        "wallId": "w8",
+        "type": "window",
+        "width": 1.2,
+        "offset": 2.233,
+        "height": 1.1,
+        "sill": 0.9,
+        "floor": 1
+      },
+      {
+        "id": "o12",
+        "wallId": "w9",
+        "type": "window",
+        "width": 1.2,
+        "offset": 8.25,
+        "height": 1.1,
+        "sill": 0.9,
+        "floor": 1
+      },
+      {
+        "id": "o13",
+        "wallId": "w11",
+        "type": "door",
+        "width": 0.82,
+        "offset": 2.75,
+        "height": 2.05,
+        "sill": 0,
+        "floor": 1
+      },
+      {
+        "id": "o14",
+        "wallId": "w9",
+        "type": "window",
+        "width": 1.2,
+        "offset": 2.75,
+        "height": 1.1,
+        "sill": 0.9,
+        "floor": 1
+      },
+      {
+        "id": "o15",
+        "wallId": "w11",
+        "type": "door",
+        "width": 0.82,
+        "offset": 6.95,
+        "height": 2.05,
+        "sill": 0,
+        "floor": 1
+      },
+      {
+        "id": "o16",
+        "wallId": "w12",
+        "type": "door",
+        "width": 0.78,
+        "offset": 2.3547999999999996,
+        "height": 2.05,
+        "sill": 0,
+        "floor": 1
+      },
+      {
+        "id": "o17",
+        "wallId": "w13",
+        "type": "door",
+        "width": 0.78,
+        "offset": 1.7051999999999998,
+        "height": 2.05,
+        "sill": 0,
+        "floor": 1
+      }
+    ],
+    "furniture": [
+      {
+        "id": "f0",
+        "type": "sofa",
+        "name": "My sofa",
+        "x": 8.36,
+        "y": 3.17,
+        "w": 2.1,
+        "d": 0.88,
+        "h": 0.85,
+        "rotation": 1.57,
+        "locked": true,
+        "color": "#6da9bf",
+        "floor": 0
+      },
+      {
+        "id": "f1",
+        "type": "table",
+        "name": "飯枱",
+        "x": 8.36,
+        "y": 1.54,
+        "w": 1.4,
+        "d": 0.8,
+        "h": 0.76,
+        "rotation": 0,
+        "locked": false,
+        "color": "#d4a66d",
+        "floor": 0
+      },
+      {
+        "id": "f2",
+        "type": "kitchen",
+        "name": "廚櫃",
+        "x": 1.76,
+        "y": 0.5,
+        "w": 1.8,
+        "d": 0.6,
+        "h": 0.9,
+        "rotation": 0,
+        "locked": false,
+        "color": "#82aab5",
+        "floor": 0
+      },
+      {
+        "id": "f3",
+        "type": "fridge",
+        "name": "雪櫃",
+        "x": 0.5,
+        "y": 3.56,
+        "w": 0.68,
+        "d": 0.7,
+        "h": 1.78,
+        "rotation": 0,
+        "locked": false,
+        "color": "#9aaebe",
+        "floor": 0
+      },
+      {
+        "id": "f4",
+        "type": "washer",
+        "name": "洗衣機",
+        "x": 4.62,
+        "y": 3.61,
+        "w": 0.6,
+        "d": 0.6,
+        "h": 0.85,
+        "rotation": 0,
+        "locked": false,
+        "color": "#95b8c9",
+        "floor": 0
+      },
+      {
+        "id": "f5",
+        "type": "custom",
+        "name": "浴室櫃",
+        "x": 4.62,
+        "y": 0.5,
+        "w": 0.5,
+        "d": 0.45,
+        "h": 0.8,
+        "rotation": 0,
+        "locked": false,
+        "color": "#72bca6",
+        "floor": 0
+      },
+      {
+        "id": "f6",
+        "type": "bed",
+        "name": "雙人床",
+        "x": 5.5,
+        "y": 5.53,
+        "w": 1.5,
+        "d": 1.9,
+        "h": 0.55,
+        "rotation": 0,
+        "locked": false,
+        "color": "#ad91d7",
+        "floor": 0
+      },
+      {
+        "id": "f7",
+        "type": "shelf",
+        "name": "書架",
+        "x": 0.55,
+        "y": 6.65,
+        "w": 0.85,
+        "d": 0.35,
+        "h": 1.8,
+        "rotation": 0,
+        "locked": false,
+        "color": "#ba9971",
+        "floor": 0
+      },
+      {
+        "id": "f8",
+        "type": "sofa",
+        "name": "梳化",
+        "x": 8.36,
+        "y": 3.17,
+        "w": 2.1,
+        "d": 0.88,
+        "h": 0.85,
+        "rotation": 0,
+        "locked": false,
+        "color": "#6da9bf",
+        "floor": 1
+      },
+      {
+        "id": "f9",
+        "type": "table",
+        "name": "飯枱",
+        "x": 8.36,
+        "y": 1.54,
+        "w": 1.4,
+        "d": 0.8,
+        "h": 0.76,
+        "rotation": 0,
+        "locked": false,
+        "color": "#d4a66d",
+        "floor": 1
+      },
+      {
+        "id": "f10",
+        "type": "kitchen",
+        "name": "廚櫃",
+        "x": 1.76,
+        "y": 0.5,
+        "w": 1.8,
+        "d": 0.6,
+        "h": 0.9,
+        "rotation": 0,
+        "locked": false,
+        "color": "#82aab5",
+        "floor": 1
+      },
+      {
+        "id": "f11",
+        "type": "fridge",
+        "name": "雪櫃",
+        "x": 0.5,
+        "y": 3.56,
+        "w": 0.68,
+        "d": 0.7,
+        "h": 1.78,
+        "rotation": 0,
+        "locked": false,
+        "color": "#9aaebe",
+        "floor": 1
+      },
+      {
+        "id": "f12",
+        "type": "washer",
+        "name": "洗衣機",
+        "x": 4.62,
+        "y": 3.61,
+        "w": 0.6,
+        "d": 0.6,
+        "h": 0.85,
+        "rotation": 0,
+        "locked": false,
+        "color": "#95b8c9",
+        "floor": 1
+      },
+      {
+        "id": "f13",
+        "type": "custom",
+        "name": "浴室櫃",
+        "x": 4.62,
+        "y": 0.5,
+        "w": 0.5,
+        "d": 0.45,
+        "h": 0.8,
+        "rotation": 0,
+        "locked": false,
+        "color": "#72bca6",
+        "floor": 1
+      },
+      {
+        "id": "f14",
+        "type": "bed",
+        "name": "雙人床",
+        "x": 2.75,
+        "y": 5.53,
+        "w": 1.5,
+        "d": 1.9,
+        "h": 0.55,
+        "rotation": 0,
+        "locked": false,
+        "color": "#ad91d7",
+        "floor": 1
+      },
+      {
+        "id": "f15",
+        "type": "shelf",
+        "name": "書架",
+        "x": 0.55,
+        "y": 6.65,
+        "w": 0.85,
+        "d": 0.35,
+        "h": 1.8,
+        "rotation": 0,
+        "locked": false,
+        "color": "#ba9971",
+        "floor": 1
+      },
+      {
+        "id": "f16",
+        "type": "bed",
+        "name": "雙人床",
+        "x": 8.25,
+        "y": 5.53,
+        "w": 1.5,
+        "d": 1.9,
+        "h": 0.55,
+        "rotation": 0,
+        "locked": false,
+        "color": "#ad91d7",
+        "floor": 1
+      },
+      {
+        "id": "f17",
+        "type": "shelf",
+        "name": "書架",
+        "x": 6.05,
+        "y": 6.65,
+        "w": 0.85,
+        "d": 0.35,
+        "h": 1.8,
+        "rotation": 0,
+        "locked": false,
+        "color": "#ba9971",
+        "floor": 1
+      },
+      {
+        "id": "f18",
+        "type": "custom",
+        "name": "樓梯（地下）",
+        "x": 10.35,
+        "y": 2.03,
+        "w": 0.9,
+        "d": 2.2,
+        "h": 2.6,
+        "rotation": 0,
+        "locked": false,
+        "color": "#d8b26f",
+        "floor": 0
+      },
+      {
+        "id": "f19",
+        "type": "custom",
+        "name": "樓梯（一樓）",
+        "x": 10.35,
+        "y": 2.03,
+        "w": 0.9,
+        "d": 2.2,
+        "h": 2.6,
+        "rotation": 0,
+        "locked": false,
+        "color": "#d8b26f",
+        "floor": 1
+      }
+    ],
+    "measurements": [
+      {
+        "id": "m0",
+        "a": {
+          "x": 5.92,
+          "y": 0.2
+        },
+        "b": {
+          "x": 10.8,
+          "y": 3.86
+        },
+        "floor": 0
+      },
+      {
+        "id": "m1",
+        "a": {
+          "x": 5.92,
+          "y": 0.2
+        },
+        "b": {
+          "x": 10.8,
+          "y": 3.86
+        },
+        "floor": 1
+      }
+    ]
+  }
+}
