@@ -96,6 +96,10 @@ function record(before){
 }
 function objectCapacity(kind,count=1){const max=G.OBJECT_LIMITS[kind];if(model()[kind].length+count<=max)return true;alert(t("物件數量超出限制")+" ("+max+")");return false;}
 const boundedPosition=n=>G.clamp(n,-1000,1000);
+// 3D drags use a camera snapshot from pointerdown so moving furniture cannot
+// resize the plan bounds and feed back into the next projection step.
+const bounded3DPosition=(v,b)=>G.clamp(v,b.minX-1,b.maxX+1);
+const bounded3DPositionY=(v,b)=>G.clamp(v,b.minY-1,b.maxY+1);
 function commit(fn){
  const before=snapshot();try{fn();if(Object.entries(G.OBJECT_LIMITS).some(([key,max])=>model()[key].length>max))throw new Error(t("物件數量超出限制"));}catch(err){active().data=JSON.parse(before);retainSelection();refresh();throw err;}return record(before);
 }
@@ -255,10 +259,20 @@ function hit2d(p){
  const w=nearestWall(p);return w?{kind:"wall",id:w.wall.id}:null;
 }
 function selected3d(pos){
- for(let i=ui.hits.length-1;i>=0;i--){
-  const h=ui.hits[i];if(G.inPoly(pos,h.poly))return {kind:h.kind,id:h.id};
- }
- return null;
+ const floor=ui.floor;
+ const candidates=ui.hits.filter(h=>
+  (h.floor===undefined||Number(h.floor)===floor)&&
+  !(h.kind==="wall"&&h.alpha!==undefined&&h.alpha<1)&&
+  G.inPoly(pos,h.poly));
+ if(!candidates.length)return null;
+ // Furniture is the interactive object in 3D; translucent/light wall faces
+ // that overlap the same pixel must not steal the click. Among the same kind,
+ // faces are painted far-to-near so the nearest matching face wins.
+ candidates.sort((a,b)=>{
+  const pa=a.kind==="furniture"?0:1,pb=b.kind==="furniture"?0:1;
+  return pa-pb||(a.depth||0)-(b.depth||0);
+ });
+ return {kind:candidates[0].kind,id:candidates[0].id};
 }
 function addOpening(which,p){
  const hit=nearestWall(p);
@@ -310,7 +324,7 @@ function changeStart(e){
    setSelection(hit.kind,hit.id);
    const obj=getObject(),floor=R.screenToFloor(canvas,model(),ui.orbit,p);
    if(obj&&!obj.locked&&floor){
-    ui.drag={type:"furniture3d",origin:floor,start:p,before:snapshot(),original:JSON.parse(JSON.stringify(obj)),moved:false};
+    ui.drag={type:"furniture3d",origin:floor,start:p,before:snapshot(),original:JSON.parse(JSON.stringify(obj)),bounds:G.getBounds(model()),moved:false};
    }else{ui.drag=null;if(obj?.locked)toast(t("已鎖定，請先解除鎖定"));}
   }else if(hit){setSelection(hit.kind,hit.id);ui.drag={type:"3dselect",start:p};}
   else{ui.drag={type:"orbit",start:p,az:ui.orbit.azimuth,el:ui.orbit.elevation};}
@@ -370,13 +384,13 @@ function changeMove(e){
    ui.orbit.azimuth=ui.drag.az+(p.x-ui.drag.start.x)*.008;
    ui.orbit.elevation=G.clamp(ui.drag.el+(p.y-ui.drag.start.y)*.006,.15,1.48);render();
   }else if(ui.drag?.type==="furniture3d"){
-   const d=ui.drag,at=R.screenToFloor(canvas,model(),ui.orbit,p),obj=getObject();
+   const d=ui.drag,at=R.screenToFloor(canvas,model(),ui.orbit,p,d.bounds),obj=getObject();
    if(!at||!obj)return;
    if(Math.hypot(p.x-d.start.x,p.y-d.start.y)<4&&!d.moved)return;
    d.moved=true;
-   const adj=v=>ui.snap?Math.round(v*20)/20:G.round(v,3);
-   obj.x=boundedPosition(adj(d.original.x+at.x-d.origin.x));
-   obj.y=boundedPosition(adj(d.original.y+at.y-d.origin.y));
+   const adj=v=>ui.snap?Math.round(v*20)/20:G.round(v,3),b=d.bounds||G.getBounds(model());
+   obj.x=bounded3DPosition(adj(d.original.x+at.x-d.origin.x),b);
+   obj.y=bounded3DPositionY(adj(d.original.y+at.y-d.origin.y),b);
    render();
   }
   return;
@@ -703,13 +717,23 @@ function showTrace(){
  if(traceExisting){const img=getTraceImage(traceExisting.data);const loaded=()=>{traceSource=img;c.width=Math.min(900,img.naturalWidth);c.height=Math.round(c.width*img.naturalHeight/img.naturalWidth);paintTracePreview();};if(img.complete&&img.naturalWidth)loaded();else img.addEventListener("load",loaded,{once:true});}
  showDialog("traceDialog");
 }
+function restoreTraceAfterFailedUpload(){
+ $("traceStatus").textContent=t("圖片無效或太大");
+ if(!traceExisting)return;
+ traceDraft=null;tracePoints=[];$("traceApply").disabled=false;
+ const img=getTraceImage(traceExisting.data);
+ const restore=()=>{traceSource=img;const c=$("tracePreview");c.width=Math.min(900,img.naturalWidth);c.height=Math.round(c.width*img.naturalHeight/img.naturalWidth);paintTracePreview();};
+ if(img.complete&&img.naturalWidth)restore();else img.addEventListener("load",restore,{once:true});
+}
 async function loadTrace(e){
  const file=e.target.files?.[0];if(!file)return;traceDraft=null;traceSource=null;tracePoints=[];$("traceApply").disabled=true;
- if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>10000000){$("traceStatus").textContent=t("圖片無效或太大");return;}
+ if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>10000000){restoreTraceAfterFailedUpload();return;}
+ let bytes;try{bytes=await file.arrayBuffer();}catch{restoreTraceAfterFailedUpload();return;}
+ if(!G.imageLooksComplete(bytes,file.type)){restoreTraceAfterFailedUpload();return;}
  const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>50000000)throw Error("size");
  const c=document.createElement("canvas"),scale=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight));c.width=Math.round(img.naturalWidth*scale);c.height=Math.round(img.naturalHeight*scale);const ctx=c.getContext("2d");ctx.fillStyle="white";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
  const data=c.toDataURL("image/jpeg",.72);if(data.length>450000)throw Error("size");traceDraft={data};traceSource=c;const p=$("tracePreview");p.width=Math.min(900,c.width);p.height=Math.round(p.width*c.height/c.width);paintTracePreview();$("traceStatus").textContent=t("請點選兩個不同位置");
- }catch(err){$("traceStatus").textContent=t("圖片無效或太大");}finally{URL.revokeObjectURL(url);}
+ }catch(err){restoreTraceAfterFailedUpload();}finally{URL.revokeObjectURL(url);}
 }
 function selectTracePoint(e){if(!traceDraft)return;const c=$("tracePreview"),r=c.getBoundingClientRect();if(tracePoints.length===2)tracePoints=[];tracePoints.push({x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height});paintTracePreview();const ready=tracePoints.length===2&&Math.hypot(tracePoints[0].x-tracePoints[1].x,tracePoints[0].y-tracePoints[1].y)>=2;$("traceApply").disabled=!ready;$("traceStatus").textContent=t(ready?"比例校準完成":"請點選兩個不同位置");}
 function applyTrace(){if(!validateTraceFields())return;const x=Number($("traceX").value),y=Number($("traceY").value),opacity=Number($("traceOpacity").value)/100;let q;
@@ -848,7 +872,11 @@ function focusIssue(target){
  $("checkDialog").close();setFloor(target.level);mode("2d");tool("select");fit();ui.view.panX=-target.p.x*ui.view.scale;ui.view.panY=-target.p.y*ui.view.scale;setSelection(target.kind,target.id);
 }
 function checkPlan(){
- const issues=G.validate(model()),box=$("checkList");
+ const base=G.validate(model()),swings=G.doorSwingWarnings(model());
+ const key=v=>(v.ids||[]).slice().sort().join("|"),seen=new Set(base.map(key)),extra=[];
+ for(const q of swings){const k=key(q);if(seen.has(k))continue;seen.add(k);extra.push({severity:"warning",code:q.code,
+  message:t(q.code==="door-swing-door"?"門弧互相重疊":"傢俬阻礙門弧")+(q.name?" · "+q.name:""),ids:q.ids||[]});}
+ const issues=[...base,...extra],box=$("checkList");
  if(!issues.length){
   box.innerHTML=t('<div class="check-ok"><strong>✓ 圖則檢查通過</strong><p>沒有發現門窗重疊、超出牆身、牆身斷開或傢俬碰撞。此檢查只作規劃輔助，不取代現場覆尺及專業結構評估。</p></div>');
  }else{
@@ -856,7 +884,7 @@ function checkPlan(){
   for(const v of issues){const target=locateIssueObject(v.ids),el=document.createElement(target?"button":"div"),heading=document.createElement("strong"),detail=document.createElement("span");el.className="issue "+v.severity;heading.textContent=t(v.severity==="error"?"必須修正":"建議檢查");detail.textContent=v.message;el.append(heading,detail);if(target){el.type="button";el.dataset.issueTarget=target.id;el.onclick=()=>focusIssue(target);}box.append(el);}
   const note=document.createElement("p");note.className="tip";note.textContent=t("以上為平面幾何檢查；承重牆、消防及建築法規仍需合資格人士核對。");box.append(note);
  }
- const swing=$("doorSwingList");swing.replaceChildren();for(const q of G.doorSwingWarnings(model())){const x=document.createElement("div");x.className="issue";x.textContent=t(q.code==="door-swing-door"?"門弧互相重疊":"傢俬阻礙門弧")+(q.name?" · "+q.name:"");swing.append(x);}
+ const swing=$("doorSwingList");swing.replaceChildren();for(const q of swings){const x=document.createElement("div");x.className="issue";x.textContent=t(q.code==="door-swing-door"?"門弧互相重疊":"傢俬阻礙門弧")+(q.name?" · "+q.name:"");swing.append(x);}
  renderClearance();showDialog("checkDialog");
 }
 function floorLabel(i){return i===0?t("地下 G/F"):i+"/F";}

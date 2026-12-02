@@ -1,0 +1,94 @@
+{
+  "phase": "after",
+  "ranAt": "2026-12-02T04:38:18.859Z",
+  "viewport": "1440x900",
+  "issues": {
+    "116": {
+      "traceCount": 1,
+      "applyDisabledBeforeBadUpload": false,
+      "applyDisabledAfterBadUpload": false,
+      "status": "圖片無效或太大"
+    },
+    "117": {
+      "name": "書架",
+      "from": {
+        "x": 0.55,
+        "y": 7.65
+      },
+      "to": {
+        "x": -1,
+        "y": 5.95
+      },
+      "distanceM": 2.3
+    },
+    "118": {
+      "tested": 9,
+      "selections": [
+        {
+          "name": "梳化",
+          "selected": "梳化"
+        },
+        {
+          "name": "飯枱",
+          "selected": "飯枱"
+        },
+        {
+          "name": "廚櫃",
+          "selected": "廚櫃"
+        },
+        {
+          "name": "雪櫃",
+          "selected": "雪櫃"
+        },
+        {
+          "name": "洗衣機",
+          "selected": "洗衣機"
+        },
+        {
+          "name": "浴室櫃",
+          "selected": "浴室櫃"
+        },
+        {
+          "name": "雙人床",
+          "selected": "雙人床"
+        },
+        {
+          "name": "書架",
+          "selected": "書架"
+        },
+        {
+          "name": "樓梯（地下）",
+          "selected": "樓梯（地下）"
+        }
+      ]
+    },
+    "119": {
+      "alertMessage": "匯入失敗：匯入會修改原檔數值，已拒絕匯入。 (1)\nfurniture[0].x: (missing) → 0\n\n只接受 Easy3DHome 匯出的 JSON。",
+      "importedFurniture": null,
+      "imported": false
+    },
+    "120": {
+      "checkText": "✓ 圖則檢查通過\n\n沒有發現門窗重疊、超出牆身、牆身斷開或傢俬碰撞。此檢查只作規劃輔助，不取代現場覆尺及專業結構評估。",
+      "swingText": "",
+      "swingCount": 0
+    },
+    "121": {
+      "alertMessage": "匯入失敗：匯入會修改原檔數值，已拒絕匯入。 (2)\nfurniture[0].x: -5 → \"(outside plan area)\"\nfurniture[0].y: -5 → \"(outside plan area)\"\n\n只接受 Easy3DHome 匯出的 JSON。",
+      "importedFurniture": null,
+      "imported": false
+    },
+    "122": {
+      "status": "圖片無效或太大",
+      "applyDisabledAfterUpload": true,
+      "applyReady": false,
+      "applyStatus": null,
+      "preview": {
+        "nonWhite": 0,
+        "transparent": 180000,
+        "total": 180000
+      },
+      "traceCount": 0,
+      "traceDataLen": 0
+    }
+  }
+}

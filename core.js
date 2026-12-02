@@ -172,6 +172,7 @@ function home(opts){
   if(roomW>3.5)put("shelf",round(left+.55,2),round(D-.35,2));
  }
  m.measurements.push({id:uid(),a:point(bathX+.2,.2),b:point(W-.2,round(splitY-.2,2))});
+ settleDoorSwings(m);
  return m;
 }
 function house(opts){
@@ -189,7 +190,11 @@ function house(opts){
  const ys=[round(stairD/2+.25,2),round(D*.5,2),round(D-.7,2),.7,round(D*.29,2)];
  const fits=(f,x,y)=>{
   const o={x,y,w:.9,d:stairD,rotation:0};
-  return !m.furniture.some(v=>v.floor===f&&furnitureOverlap(o,v))&&!m.walls.some(w=>w.floor===f&&furnitureIntersectsWall(o,w));
+  if(m.furniture.some(v=>v.floor===f&&furnitureOverlap(o,v)))return false;
+  if(m.walls.some(w=>w.floor===f&&furnitureIntersectsWall(o,w)))return false;
+  const probe={...o,id:"__stair_probe__",name:"stair",h:stairH,floor:f};
+  const withStair={...m,furniture:[...m.furniture,probe]};
+  return !doorSwingWarnings(withStair).some(v=>v.code==="door-swing-furniture"&&v.ids.includes(probe.id));
  };
  const pick=f=>{for(const x of xs)for(const y of ys)if(fits(f,x,y))return {x,y};return null;};
  let common=null;
@@ -361,6 +366,35 @@ function doorSwingWarnings(model){
  }
  return out;
 }
+// Wizard-generated doors can point into other doors or furniture on compact
+// plans. Nudge them along their own wall until the plan has no swing warnings.
+function settleDoorSwings(m){
+ const step=.1,maxPass=16;
+ for(let pass=0;pass<maxPass;pass++){
+  const warnings=doorSwingWarnings(m);
+  if(!warnings.length)return;
+  let improved=false;
+  for(const id of warnings[0].ids){
+   const o=(m.openings||[]).find(v=>v.id===id);
+   const wall=(m.walls||[]).find(v=>v.id===o?.wallId);
+   if(!o||!wall)continue;
+   const len=length(wall.a,wall.b),margin=o.width/2;
+   if(len<=o.width+.1)continue;
+   const others=m.openings.filter(v=>v!==o),old=o.offset;
+   const candidates=[];
+   for(let d=step;d<=len;d+=step){candidates.push(round(old+d,3),round(old-d,3));}
+   for(const next of candidates){
+    const at=clamp(next,margin,len-margin);
+    if(Math.abs(at-old)<.001||!openingFits({...o,offset:at},others))continue;
+    o.offset=at;
+    if(doorSwingWarnings(m).length<warnings.length){improved=true;break;}
+    o.offset=old;
+   }
+   if(improved)break;
+  }
+  if(!improved)return;
+ }
+}
 
 function getBounds(model,floor){
  const on=v=>floor===undefined||floor===null||clamp(Math.round(num(v.floor,0)),0,4)===floor;
@@ -377,9 +411,38 @@ function fileExport(model){return JSON.stringify({format:SCHEMA,exportedAt:new D
 // Inspect only fields supplied by the file; adding missing legacy defaults is safe.
 // Reject changed or discarded supplied values rather than silently altering geometry.
 function importCorrections(raw,clean){
- const examples=[];let count=0;
- const display=v=>v===undefined?"(removed)":typeof v==="object"&&v!==null?(Array.isArray(v)?"[array]":"[object]"):String(JSON.stringify(v)).slice(0,80);
+ const examples=[];let count=0,MISSING=Symbol("missing");
+ const display=v=>v===MISSING?"(missing)":v===undefined?"(removed)":typeof v==="object"&&v!==null?(Array.isArray(v)?"[array]":"[object]"):String(JSON.stringify(v)).slice(0,80);
  function changed(path,a,b){count++;if(examples.length<12)examples.push(path+": "+display(a)+" → "+display(b));}
+ // Supplied objects must carry the fields that define their geometry. Missing
+ // fields used to be filled with defaults silently, moving furniture to origin.
+ const required={walls:["a","b"],furniture:["type","x","y","w","d","h"],openings:["wallId","type","offset","width"],measurements:["a","b"]};
+ for(const [key,fields] of Object.entries(required)){
+  const rows=Array.isArray(raw?.[key])?raw[key]:[];
+  rows.forEach((item,i)=>{
+   if(!item||typeof item!=="object")return;
+   for(const field of fields)if(!Object.prototype.hasOwnProperty.call(item,field))changed(key+"["+i+"]."+field,MISSING,clean?.[key]?.[i]?.[field]);
+  });
+ }
+ for(const key of ["walls","measurements"]){
+  const rows=Array.isArray(raw?.[key])?raw[key]:[];
+  rows.forEach((item,i)=>{
+   for(const pointKey of ["a","b"]){
+    const p=item?.[pointKey];if(!p||typeof p!=="object")continue;
+    for(const axis of ["x","y"])if(!Object.prototype.hasOwnProperty.call(p,axis))changed(key+"["+i+"]."+pointKey+"."+axis,MISSING,clean?.[key]?.[i]?.[pointKey]?.[axis]);
+   }
+  });
+ }
+ // A supplied coordinate outside the plan area is not a harmless clamp: it
+ // silently places furniture or walls outside the house.
+ const outside=v=>{const n=Number(v);return Number.isFinite(n)&&(n<0||n>1000);};
+ // Wall/measurement coordinates may legitimately be negative; furniture must
+ // stay inside the plan area or it silently disappears from the drawing.
+ (Array.isArray(raw?.furniture)?raw.furniture:[]).forEach((item,i)=>{
+  if(!item||typeof item!=="object")return;
+  if(outside(item.x))changed("furniture["+i+"].x",item.x,"(outside plan area)");
+  if(outside(item.y))changed("furniture["+i+"].y",item.y,"(outside plan area)");
+ });
  function walk(a,b,path){
   if(a===b)return;
   if(a===null||b===null||typeof a!=="object"||typeof b!=="object"||Array.isArray(a)!==Array.isArray(b)){changed(path,a,b);return;}
@@ -423,10 +486,49 @@ function shoppingSummary(model){
 function csvCell(v){let s=String(v??"");if(/^[\s]*[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
 function cleanBudget(raw){return {rows:Array.isArray(raw?.rows)?raw.rows.slice(0,100).map(row=>({id:String(row.id||uid()).slice(0,100),name:String(row.name||"").slice(0,80),qty:clamp(num(row.qty,1),0,100000),cost:row.cost===null||row.cost===undefined?null:clamp(Math.round(num(row.cost)),0,1000000000)})):[],contingency:clamp(num(raw?.contingency,0),0,100)};}
 function budgetSummary(m){const b=cleanBudget(m.budget),s=shoppingSummary(m),rows=b.rows.map(r=>({...r,total:r.cost===null?null:Math.round(r.qty*r.cost)})),work=rows.reduce((sum,r)=>sum+(r.total??0),0),subtotal=work+s.total,contingency=Math.round(subtotal*b.contingency/100);return {currency:s.currency,rows,work,furniture:s.total,unpriced:s.unpriced+rows.filter(r=>r.cost===null).length,subtotal,contingency,total:subtotal+contingency,rate:b.contingency};}
+// Browser image decoding can silently accept a truncated PNG/JPEG/WebP and
+// paint a blank or half image. Validate the container before decode so a
+// damaged trace file is rejected like any other invalid upload.
+const CRC_TABLE=(()=>{const table=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);table[n]=c>>>0;}return table;})();
+function imageLooksComplete(bytes,mime){
+ if(!bytes||bytes.byteLength<12)return false;
+ const u=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes),dv=new DataView(u.buffer,u.byteOffset,u.byteLength);
+ const ascii=(from,count)=>{let s="";for(let i=from;i<from+count;i++)s+=String.fromCharCode(u[i]);return s;};
+ if(mime==="image/png"||ascii(0,8)==="\x89PNG\r\n\x1a\n"){
+  let off=8,sawIHDR=false,sawIDAT=false;
+  while(off+12<=u.length){
+   const len=dv.getUint32(off);
+   if(len>0x7fffffff||off+12+len>u.length)return false;
+   const type=ascii(off+4,4);
+   if(!sawIHDR&&type!=="IHDR")return false;
+   let crc=-1;for(let i=off+4;i<off+8+len;i++)crc=CRC_TABLE[(crc^u[i])&255]^(crc>>>8);
+   if(((crc^-1)>>>0)!==dv.getUint32(off+8+len))return false;
+   if(type==="IHDR"){if(len!==13)return false;sawIHDR=true;}
+   if(type==="IDAT")sawIDAT=true;
+   if(type==="IEND")return sawIHDR&&sawIDAT&&len===0&&off+12===u.length;
+   off+=12+len;
+  }
+  return false;
+ }
+ if(mime==="image/jpeg"||(u[0]===0xff&&u[1]===0xd8))
+  return u.length>20&&u[0]===0xff&&u[1]===0xd8&&u[u.length-2]===0xff&&u[u.length-1]===0xd9;
+ if(mime==="image/webp"||ascii(0,4)==="RIFF"){
+  if(u.length<20||ascii(0,4)!=="RIFF"||ascii(8,4)!=="WEBP"||dv.getUint32(4,true)+8!==u.length)return false;
+  let off=12,found=false;
+  while(off+8<=u.length){
+   const fourcc=ascii(off,4),len=dv.getUint32(off+4,true),padded=len+(len%2);
+   if(off+8+padded>u.length)return false;
+   if(fourcc==="VP8 "||fourcc==="VP8L"||fourcc==="VP8X")found=true;
+   off+=8+padded;
+  }
+  return found&&off===u.length;
+ }
+ return false;
+}
 function cleanTraces(raw,floors=5){const list=[];for(const v of Array.isArray(raw)?raw.slice(0,5):[]){if(!v||!Number.isInteger(v.floor)||v.floor<0||v.floor>=floors||list.some(x=>x.floor===v.floor)||typeof v.data!=="string"||v.data.length>450000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v.data)||!(v.w>0&&v.w<=1000&&v.h>0&&v.h<=1000))continue;list.push({floor:v.floor,data:v.data,w:num(v.w),h:num(v.h),x:clamp(num(v.x),-1000,1000),y:clamp(num(v.y),-1000,1000),opacity:clamp(num(v.opacity,.4),.05,1)});}return list;}
 function cleanClient(raw){return {client:String(raw?.client||"").slice(0,100),reference:String(raw?.reference||"").slice(0,80),status:["draft","active","completed","archived"].includes(raw?.status)?raw.status:"draft",notes:String(raw?.notes||"").slice(0,1000)};}
 function cleanBrand(raw){return {company:String(raw?.company||"").slice(0,80),title:String(raw?.title||"").slice(0,80),color:/^#[0-9a-f]{6}$/i.test(raw?.color||"")?raw.color:"#11685a",logo:typeof raw?.logo==="string"&&raw.logo.length<=160000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(raw.logo)?raw.logo:""};}
-const api={OBJECT_LIMITS,cleanPlanMeta,niceScale,planSymbols,planAreas,doorSwingGeometry,doorSwingWarnings,cleanBrand,cleanClient,cleanTraces,cleanBudget,budgetSummary,currencies,shoppingKey,cleanShopping,shoppingSummary,csvCell,furnitureGap,clearanceWarnings,units,unitValue,parseUnit,formatLength,formatArea,SCHEMA,VERSION,catalog,clamp,round,uid,point,length,midpoint,lerp,distancePointSegment,segmentsIntersect,segmentDistance,openingFits,furnitureCorners,furnitureClearances,furnitureOverlap,inPoly,empty,wall,demo,home,house,validate,sanitize,getBounds,fileExport,fileImport};
+const api={OBJECT_LIMITS,cleanPlanMeta,niceScale,planSymbols,planAreas,doorSwingGeometry,doorSwingWarnings,imageLooksComplete,cleanBrand,cleanClient,cleanTraces,cleanBudget,budgetSummary,currencies,shoppingKey,cleanShopping,shoppingSummary,csvCell,furnitureGap,clearanceWarnings,units,unitValue,parseUnit,formatLength,formatArea,SCHEMA,VERSION,catalog,clamp,round,uid,point,length,midpoint,lerp,distancePointSegment,segmentsIntersect,segmentDistance,openingFits,furnitureCorners,furnitureClearances,furnitureOverlap,inPoly,empty,wall,demo,home,house,validate,sanitize,getBounds,fileExport,fileImport};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
 root.EasyHomeCore=api;
 })(typeof window!=="undefined"?window:globalThis);

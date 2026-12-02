@@ -140,3 +140,23 @@ test("rotated furniture overlap uses oriented bounding boxes",()=>{
  assert.equal(G.furnitureOverlap(a,b),false);
  assert.equal(G.furnitureOverlap(a,{...b,x:.8}),true);
 });
+
+test("imageLooksComplete rejects truncated and CRC-damaged trace files",()=>{
+ const zlib=require("node:zlib");
+ const table=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t;})();
+ const crc=buf=>{let c=-1;for(const b of buf)c=table[(c^b)&255]^(c>>>8);return (c^-1)>>>0;};
+ const chunk=(type,data)=>{const len=Buffer.alloc(4);len.writeUInt32BE(data.length);const body=Buffer.concat([Buffer.from(type,"ascii"),data]);const sum=Buffer.alloc(4);sum.writeUInt32BE(crc(body));return Buffer.concat([len,body,sum]);};
+ const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(1,0);ihdr.writeUInt32BE(1,4);ihdr[8]=8;ihdr[9]=6;
+ const png=Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk("IHDR",ihdr),chunk("IDAT",zlib.deflateSync(Buffer.from([0,255,0,0,255]))),chunk("IEND",Buffer.alloc(0))]);
+ assert.equal(G.imageLooksComplete(png,"image/png"),true);
+ assert.equal(G.imageLooksComplete(png.subarray(0,png.length-8),"image/png"),false);
+ const damaged=Buffer.from(png);damaged[png.length-20]^=1;
+ assert.equal(G.imageLooksComplete(damaged,"image/png"),false);
+ assert.equal(G.imageLooksComplete(Buffer.from([0xff,0xd8,0xff,0xd9]),"image/jpeg"),false);
+ assert.equal(G.imageLooksComplete(Buffer.concat([Buffer.from([0xff,0xd8]),Buffer.alloc(40,1),Buffer.from([0xff,0xd9])]),"image/jpeg"),true);
+ const riff=Buffer.alloc(4);riff.writeUInt32LE(12);
+ const vp8=Buffer.concat([Buffer.from("VP8 ","ascii"),Buffer.alloc(4)]);vp8.writeUInt32LE(0,4);
+ const webp=Buffer.concat([Buffer.from("RIFF","ascii"),riff,Buffer.from("WEBP","ascii"),vp8]);
+ assert.equal(G.imageLooksComplete(webp,"image/webp"),true);
+ assert.equal(G.imageLooksComplete(webp.subarray(0,webp.length-2),"image/webp"),false);
+});

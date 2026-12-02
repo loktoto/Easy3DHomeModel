@@ -154,8 +154,8 @@ function projectFactory(w,h,bounds,opts){
  };
  return project;
 }
-function screenToFloor(canvas,model,orbit,pos){
- const project=projectFactory(canvas.clientWidth,canvas.clientHeight,G.getBounds(model),{orbit});
+function screenToFloor(canvas,model,orbit,pos,bounds){
+ const project=projectFactory(canvas.clientWidth,canvas.clientHeight,bounds||G.getBounds(model),{orbit});
  return project.toFloor(pos);
 }
 function polygon(ctx,pts,fill,stroke="#284257",width=1){
@@ -173,13 +173,13 @@ function boxFaces(model,project,items,box){
  for(let i=0;i<faces.length;i++){
    const poly=faces[i].map(j=>pts[j]);
    const avg=poly.reduce((v,p)=>v+p.z,0)/poly.length;
-   items.push({poly,depth:avg,color:colors[i],kind:box.kind,id:box.id});
+   items.push({poly,depth:avg,color:colors[i],kind:box.kind,id:box.id,floor:box.floor,alpha});
  }
 }
-function boxOnWall(model,proj,faces,wall,t0,t1,z,h){
+function boxOnWall(model,proj,faces,wall,t0,t1,z,h,floor){
  if(t1<=t0+.0001||h<=.01)return;
  const a=G.lerp(wall.a,wall.b,t0),b=G.lerp(wall.a,wall.b,t1);
- boxFaces(model,proj,faces,{x:(a.x+b.x)/2,y:(a.y+b.y)/2,z,w:G.length(a,b),d:wall.thickness,h,rot:Math.atan2(b.y-a.y,b.x-a.x),color:"#c0d2e2",kind:"wall",id:wall.id});
+ boxFaces(model,proj,faces,{x:(a.x+b.x)/2,y:(a.y+b.y)/2,z,w:G.length(a,b),d:wall.thickness,h,rot:Math.atan2(b.y-a.y,b.x-a.x),color:"#c0d2e2",kind:"wall",id:wall.id,floor});
 }
 function paint3D(ctx,w,h,model,opts){
  const bounds=G.getBounds(model),project=projectFactory(w,h,bounds,opts),hits=[],faces=[];
@@ -205,10 +205,10 @@ function paint3D(ctx,w,h,model,opts){
    const wallOpenings=openings.filter(v=>v.wallId===wall.id).sort((a,b)=>a.offset-b.offset);
    let t=0;for(const o of wallOpenings){
     const ta=G.clamp((o.offset-o.width/2)/len,0,1),tb=G.clamp((o.offset+o.width/2)/len,0,1);
-    boxOnWall(model,project,faces,wall,t,ta,z0,wall.height);
-    if(o.sill>.02)boxOnWall(model,project,faces,wall,ta,tb,z0,Math.min(o.sill,wall.height));
+    boxOnWall(model,project,faces,wall,t,ta,z0,wall.height,floor);
+    if(o.sill>.02)boxOnWall(model,project,faces,wall,ta,tb,z0,Math.min(o.sill,wall.height),floor);
     const top=o.sill+o.height;
-    if(top<wall.height-.02)boxOnWall(model,project,faces,wall,ta,tb,z0+top,wall.height-top);
+    if(top<wall.height-.02)boxOnWall(model,project,faces,wall,ta,tb,z0+top,wall.height-top,floor);
     if(o.type==="window"){
      const a=G.lerp(wall.a,wall.b,ta),b=G.lerp(wall.a,wall.b,tb),mid=G.midpoint(a,b);
      boxFaces(model,project,faces,{x:mid.x,y:mid.y,z:z0+o.sill,w:G.length(a,b),d:.018,h:Math.min(o.height,wall.height-o.sill),
@@ -216,9 +216,9 @@ function paint3D(ctx,w,h,model,opts){
     }
     t=Math.max(t,tb);
    }
-   boxOnWall(model,project,faces,wall,t,1,z0,wall.height);
+   boxOnWall(model,project,faces,wall,t,1,z0,wall.height,floor);
   }
-  for(const f of furniture)boxFaces(model,project,faces,{x:f.x,y:f.y,z:z0,w:f.w,d:f.d,h:f.h,rot:f.rotation,color:f.color,kind:"furniture",id:f.id});
+  for(const f of furniture)boxFaces(model,project,faces,{x:f.x,y:f.y,z:z0,w:f.w,d:f.d,h:f.h,rot:f.rotation,color:f.color,kind:"furniture",id:f.id,floor});
   for(const q of measurements){
    const a=project([q.a.x,q.a.y,z0+.05]),b=project([q.b.x,q.b.y,z0+.05]);
    line(ctx,a,b,"#81e7b6",2,[5,5]);pill(ctx,G.formatLength(G.length(q.a,q.b),opts.unit||"m"),(a.x+b.x)/2,(a.y+b.y)/2-8,C("#9af5ce","#12684d"));
@@ -228,7 +228,7 @@ function paint3D(ctx,w,h,model,opts){
  for(const f of faces){
   const active=opts.selected&&opts.selected.kind===f.kind&&opts.selected.id===f.id;
   polygon(ctx,f.poly,f.color,active?"#ffdb83":f.kind==="wall"?"#6c899f":"#283a4d",active?2.2:.9);
-  if((f.kind==="furniture"||f.kind==="wall")&&f.poly.every(p=>p.valid))hits.push({poly:f.poly,kind:f.kind,id:f.id});
+  if((f.kind==="furniture"||f.kind==="wall")&&f.poly.every(p=>p.valid))hits.push({poly:f.poly,kind:f.kind,id:f.id,depth:f.depth,floor:f.floor,alpha:f.alpha});
  }
  return hits;
 }
