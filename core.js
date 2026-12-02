@@ -407,16 +407,28 @@ function getBounds(model,floor){
  const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
  return {minX,maxX,minY,maxY,width:Math.max(.1,maxX-minX),height:Math.max(.1,maxY-minY),cx:(minX+maxX)/2,cy:(minY+maxY)/2,empty:false};
 }
-function fileExport(model){return JSON.stringify({format:SCHEMA,exportedAt:new Date().toISOString(),project:model},null,2);}
+// Export the fully normalised document so every field the importer treats as
+// required is actually present. Legacy one-floor plans omit `floor`; exporting
+// the sanitized shape keeps strict round-trips lossless.
+function fileExport(model){return JSON.stringify({format:SCHEMA,exportedAt:new Date().toISOString(),project:sanitize(model)},null,2);}
 // Inspect only fields supplied by the file; adding missing legacy defaults is safe.
 // Reject changed or discarded supplied values rather than silently altering geometry.
 function importCorrections(raw,clean){
  const examples=[];let count=0,MISSING=Symbol("missing");
  const display=v=>v===MISSING?"(missing)":v===undefined?"(removed)":typeof v==="object"&&v!==null?(Array.isArray(v)?"[array]":"[object]"):String(JSON.stringify(v)).slice(0,80);
- function changed(path,a,b){count++;if(examples.length<12)examples.push(path+": "+display(a)+" → "+display(b));}
- // Supplied objects must carry the fields that define their geometry. Missing
- // fields used to be filled with defaults silently, moving furniture to origin.
- const required={walls:["a","b"],furniture:["type","x","y","w","d","h"],openings:["wallId","type","offset","width"],measurements:["a","b"]};
+ function changed(path,a,b){count++;if(examples.length<24)examples.push(path+": "+display(a)+" → "+display(b));}
+ // Every field written by the exporter is required on import. Previously a
+ // missing field was silently replaced by a default (locked -> false, floor
+ // 1 -> 0, wall height 3.5 -> 2.7, and so on). `openings.floor` is derived from
+ // its wall and is therefore the only lossless omission.
+ const required={
+  walls:["id","a","b","height","thickness","floor"],
+  furniture:["id","type","name","x","y","w","d","h","rotation","locked","color","floor"],
+  openings:["id","wallId","type","offset","width","height","sill"],
+  measurements:["id","a","b","floor"]
+ };
+ for(const field of ["name","wallHeight","wallThickness","floorCount","floorHeight"])
+  if(!Object.prototype.hasOwnProperty.call(raw||{},field))changed(field,MISSING,clean?.[field]);
  for(const [key,fields] of Object.entries(required)){
   const rows=Array.isArray(raw?.[key])?raw[key]:[];
   rows.forEach((item,i)=>{
@@ -434,14 +446,28 @@ function importCorrections(raw,clean){
   });
  }
  // A supplied coordinate outside the plan area is not a harmless clamp: it
- // silently places furniture or walls outside the house.
+ // silently places furniture outside the house. Values inside 0–1000 but far
+ // beyond the wall footprint (e.g. x=500 on an 11 m plan) also make the item
+ // disappear after fit(), so validate against the house bounds plus a margin.
  const outside=v=>{const n=Number(v);return Number.isFinite(n)&&(n<0||n>1000);};
- // Wall/measurement coordinates may legitimately be negative; furniture must
- // stay inside the plan area or it silently disappears from the drawing.
+ const wallBounds=new Map(),margin=5;
+ for(const w of clean.walls||[]){
+  const floor=clamp(Math.round(num(w.floor,0)),0,Math.max(0,clean.floorCount-1));
+  const b=wallBounds.get(floor)||{minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity};
+  b.minX=Math.min(b.minX,w.a.x,w.b.x);b.maxX=Math.max(b.maxX,w.a.x,w.b.x);
+  b.minY=Math.min(b.minY,w.a.y,w.b.y);b.maxY=Math.max(b.maxY,w.a.y,w.b.y);
+  wallBounds.set(floor,b);
+ }
  (Array.isArray(raw?.furniture)?raw.furniture:[]).forEach((item,i)=>{
   if(!item||typeof item!=="object")return;
-  if(outside(item.x))changed("furniture["+i+"].x",item.x,"(outside plan area)");
-  if(outside(item.y))changed("furniture["+i+"].y",item.y,"(outside plan area)");
+  const rawFloor=typeof item.floor==="number"&&Number.isFinite(item.floor)?item.floor:(clean.furniture?.[i]?.floor??0);
+  const floor=clamp(Math.round(num(rawFloor,0)),0,Math.max(0,clean.floorCount-1));
+  const b=wallBounds.get(floor);
+  for(const axis of ["x","y"]){
+   const v=item[axis];
+   if(outside(v))changed("furniture["+i+"]."+axis,v,"(outside plan area)");
+   else if(b&&Number.isFinite(Number(v))&&(Number(v)<b.minX-margin||Number(v)>b.maxX+margin))changed("furniture["+i+"]."+axis,v,"(outside house bounds)");
+  }
  });
  function walk(a,b,path){
   if(a===b)return;

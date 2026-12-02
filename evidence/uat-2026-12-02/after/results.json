@@ -1,0 +1,126 @@
+{
+  "phase": "after",
+  "ranAt": "2026-12-02T08:26:26.376Z",
+  "corePath": "C:\\Users\\TOTO\\Documents\\AI_Projects\\Easy3DHomeModel\\core.js",
+  "baseUrl": "http://127.0.0.1:4173",
+  "matrix": {
+    "119-furniture-rotation": {
+      "label": "furniture[0].rotation",
+      "shouldReject": true,
+      "rejected": true,
+      "detail": "furniture[0].rotation: (missing) → 0"
+    },
+    "119-furniture-locked": {
+      "label": "furniture[0].locked",
+      "shouldReject": true,
+      "rejected": true,
+      "detail": "furniture[0].locked: (missing) → false"
+    },
+    "119-furniture-name": {
+      "label": "furniture[0].name",
+      "shouldReject": true,
+      "rejected": true,
+      "detail": "furniture[0].name: (missing) → \"梳化\""
+    },
+    "119-furniture-floor": {
+      "label": "furniture[0].floor",
+      "shouldReject": true,
+      "rejected": true,
+      "detail": "furniture[0].floor: (missing) → 0"
+    },
+    "119-walls-thickness": {
+      "label": "walls[0].thickness",
+      "shouldReject": true,
+      "rejected": true,
+      "detail": "walls[0].thickness: (missing) → 0.13"
+    },
+    "119-walls-height": {
+      "label": "walls[0].height",
+      "shouldReject": true,
+      "rejected": true,
+      "detail": "walls[0].height: (missing) → 2.7"
+    },
+    "119-walls-floor": {
+      "label": "walls[0].floor",
+      "shouldReject": true,
+      "rejected": true,
+      "detail": "walls[0].floor: (missing) → 0"
+    },
+    "119-door-height": {
+      "label": "openings[0].height",
+      "shouldReject": true,
+      "rejected": true,
+      "detail": "openings[0].height: (missing) → 2.1"
+    },
+    "119-window-height": {
+      "label": "openings[1].height",
+      "shouldReject": true,
+      "rejected": true,
+      "detail": "openings[1].height: (missing) → 1.1"
+    },
+    "119-window-sill": {
+      "label": "openings[1].sill",
+      "shouldReject": true,
+      "rejected": true,
+      "detail": "openings[1].sill: (missing) → 0.9"
+    },
+    "119-project-name": {
+      "label": "name",
+      "shouldReject": true,
+      "rejected": true,
+      "detail": "name: (missing) → \"匯入平面圖\""
+    },
+    "119-furniture-id": {
+      "label": "furniture[0].id",
+      "shouldReject": true,
+      "rejected": true,
+      "detail": "furniture[0].id: (missing) → \"e762296e-eff2-4397-8d30-7d3a948c9552\""
+    },
+    "121-x-250": {
+      "label": "furniture[0].x=250",
+      "shouldReject": true,
+      "rejected": true,
+      "detail": "furniture[0].x: 250 → \"(outside house bounds)\""
+    },
+    "121-x-500": {
+      "label": "furniture[0].x=500",
+      "shouldReject": true,
+      "rejected": true,
+      "detail": "furniture[0].x: 500 → \"(outside house bounds)\""
+    },
+    "121-x-1000": {
+      "label": "furniture[0].x=1000",
+      "shouldReject": true,
+      "rejected": true,
+      "detail": "furniture[0].x: 1000 → \"(outside house bounds)\""
+    },
+    "121-x-5": {
+      "label": "furniture[0].x=5",
+      "shouldReject": false,
+      "rejected": false,
+      "detail": ""
+    }
+  },
+  "ui": {
+    "119-furniture-locked": {
+      "alertMessage": "匯入失敗：匯入會修改原檔數值，已拒絕匯入。 (1)\nfurniture[0].locked: (missing) → false\n\n只接受 Easy3DHome 匯出的 JSON。",
+      "furniture0": null,
+      "projectName": "我的平面圖"
+    },
+    "119-walls-thickness": {
+      "alertMessage": "匯入失敗：匯入會修改原檔數值，已拒絕匯入。 (1)\nwalls[0].thickness: (missing) → 0.13\n\n只接受 Easy3DHome 匯出的 JSON。",
+      "furniture0": null,
+      "projectName": "我的平面圖"
+    },
+    "119-project-name": {
+      "alertMessage": "匯入失敗：匯入會修改原檔數值，已拒絕匯入。 (1)\nname: (missing) → \"匯入平面圖\"\n\n只接受 Easy3DHome 匯出的 JSON。",
+      "furniture0": null,
+      "projectName": "我的平面圖"
+    },
+    "121-x-500": {
+      "alertMessage": "匯入失敗：匯入會修改原檔數值，已拒絕匯入。 (1)\nfurniture[0].x: 500 → \"(outside house bounds)\"\n\n只接受 Easy3DHome 匯出的 JSON。",
+      "furniture0": null,
+      "projectName": "我的平面圖"
+    }
+  }
+}
