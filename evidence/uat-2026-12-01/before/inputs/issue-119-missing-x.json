@@ -1,0 +1,362 @@
+{
+  "format": "easy-home-3d",
+  "project": {
+    "schema": "easy-home-3d",
+    "version": 1,
+    "name": "我的新居",
+    "wallHeight": 2.7,
+    "wallThickness": 0.13,
+    "floorCount": 1,
+    "floorHeight": 3,
+    "walls": [
+      {
+        "id": "f3ac0f18-30d7-472d-93fd-1077d3b52d61",
+        "a": {
+          "x": 0,
+          "y": 0
+        },
+        "b": {
+          "x": 10,
+          "y": 0
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 0
+      },
+      {
+        "id": "0c5f78c2-2347-469a-9a4f-eddc82290574",
+        "a": {
+          "x": 10,
+          "y": 0
+        },
+        "b": {
+          "x": 10,
+          "y": 8
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 0
+      },
+      {
+        "id": "a051a84e-88fd-4654-9ad0-098d347ef35d",
+        "a": {
+          "x": 10,
+          "y": 8
+        },
+        "b": {
+          "x": 0,
+          "y": 8
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 0
+      },
+      {
+        "id": "775d0732-eb45-490d-af45-7a414418043f",
+        "a": {
+          "x": 0,
+          "y": 8
+        },
+        "b": {
+          "x": 0,
+          "y": 0
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 0
+      },
+      {
+        "id": "5829dcd3-0b7d-4009-96ea-755ba4eb9c9a",
+        "a": {
+          "x": 0,
+          "y": 4.64
+        },
+        "b": {
+          "x": 10,
+          "y": 4.64
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 0
+      },
+      {
+        "id": "0240f7ca-3f48-4272-8b6f-75209dbfae4f",
+        "a": {
+          "x": 3.2,
+          "y": 0
+        },
+        "b": {
+          "x": 3.2,
+          "y": 4.64
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 0
+      },
+      {
+        "id": "49502745-e195-44ef-a3bf-99cd0ae15941",
+        "a": {
+          "x": 5.2,
+          "y": 0
+        },
+        "b": {
+          "x": 5.2,
+          "y": 4.64
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 0
+      },
+      {
+        "id": "472945aa-fe85-49db-a5c6-f0466075db0b",
+        "a": {
+          "x": 5,
+          "y": 4.64
+        },
+        "b": {
+          "x": 5,
+          "y": 8
+        },
+        "height": 2.7,
+        "thickness": 0.13,
+        "floor": 0
+      }
+    ],
+    "openings": [
+      {
+        "id": "cc1a9eaa-4f97-462b-b5b2-349d328554d4",
+        "wallId": "f3ac0f18-30d7-472d-93fd-1077d3b52d61",
+        "type": "door",
+        "width": 0.92,
+        "offset": 9.35,
+        "height": 2.05,
+        "sill": 0
+      },
+      {
+        "id": "8063b591-1910-48bb-903d-0d524f6e308f",
+        "wallId": "f3ac0f18-30d7-472d-93fd-1077d3b52d61",
+        "type": "window",
+        "width": 1.4,
+        "offset": 4.2,
+        "height": 1.1,
+        "sill": 0.9
+      },
+      {
+        "id": "220e8415-46a8-4397-a1ee-a2aaacfee12d",
+        "wallId": "f3ac0f18-30d7-472d-93fd-1077d3b52d61",
+        "type": "window",
+        "width": 0.9,
+        "offset": 1.6,
+        "height": 0.9,
+        "sill": 0.95
+      },
+      {
+        "id": "be2dd692-7758-47b6-b5bc-2147a351e881",
+        "wallId": "0c5f78c2-2347-469a-9a4f-eddc82290574",
+        "type": "window",
+        "width": 1.2,
+        "offset": 2.552,
+        "height": 1.1,
+        "sill": 0.9
+      },
+      {
+        "id": "a1027d39-c6b4-401a-8f35-a8be942975de",
+        "wallId": "a051a84e-88fd-4654-9ad0-098d347ef35d",
+        "type": "window",
+        "width": 1.2,
+        "offset": 7.5,
+        "height": 1.1,
+        "sill": 0.9
+      },
+      {
+        "id": "fcc14c18-10af-4815-8142-f4b54d6e0af3",
+        "wallId": "5829dcd3-0b7d-4009-96ea-755ba4eb9c9a",
+        "type": "door",
+        "width": 0.82,
+        "offset": 2.5,
+        "height": 2.05,
+        "sill": 0
+      },
+      {
+        "id": "f99a488c-512f-42fc-8046-504e46b11f0a",
+        "wallId": "a051a84e-88fd-4654-9ad0-098d347ef35d",
+        "type": "window",
+        "width": 1.2,
+        "offset": 2.5,
+        "height": 1.1,
+        "sill": 0.9
+      },
+      {
+        "id": "308d65ba-9cf4-4f4c-a11e-fbd0c5977655",
+        "wallId": "5829dcd3-0b7d-4009-96ea-755ba4eb9c9a",
+        "type": "door",
+        "width": 0.82,
+        "offset": 6.3,
+        "height": 2.05,
+        "sill": 0
+      },
+      {
+        "id": "96f93dcf-dbb6-4b08-934a-b6f7ac75ee31",
+        "wallId": "0240f7ca-3f48-4272-8b6f-75209dbfae4f",
+        "type": "door",
+        "width": 0.78,
+        "offset": 2.6912,
+        "height": 2.05,
+        "sill": 0
+      },
+      {
+        "id": "39378042-a765-4cc3-9444-1f0752205b27",
+        "wallId": "49502745-e195-44ef-a3bf-99cd0ae15941",
+        "type": "door",
+        "width": 0.78,
+        "offset": 1.9487999999999999,
+        "height": 2.05,
+        "sill": 0
+      }
+    ],
+    "furniture": [
+      {
+        "id": "e96d37b6-5ead-4445-8ce8-328c05d914bf",
+        "type": "sofa",
+        "name": "梳化",
+        "y": 3.62,
+        "w": 2.1,
+        "d": 0.88,
+        "h": 0.85,
+        "rotation": 0,
+        "locked": false,
+        "color": "#6da9bf"
+      },
+      {
+        "id": "b5bd66eb-aeda-4821-8012-3f0bdcdbe995",
+        "type": "table",
+        "name": "飯枱",
+        "x": 7.6,
+        "y": 1.76,
+        "w": 1.4,
+        "d": 0.8,
+        "h": 0.76,
+        "rotation": 0,
+        "locked": false,
+        "color": "#d4a66d"
+      },
+      {
+        "id": "220bd0bd-47be-4c22-ac83-b219448995c2",
+        "type": "kitchen",
+        "name": "廚櫃",
+        "x": 1.6,
+        "y": 0.5,
+        "w": 1.8,
+        "d": 0.6,
+        "h": 0.9,
+        "rotation": 0,
+        "locked": false,
+        "color": "#82aab5"
+      },
+      {
+        "id": "47e7f466-a134-4ae2-b5b0-6f0427eab50d",
+        "type": "fridge",
+        "name": "雪櫃",
+        "x": 0.5,
+        "y": 4.14,
+        "w": 0.68,
+        "d": 0.7,
+        "h": 1.78,
+        "rotation": 0,
+        "locked": false,
+        "color": "#9aaebe"
+      },
+      {
+        "id": "d16ac281-de06-405a-a77f-e1b773002419",
+        "type": "washer",
+        "name": "洗衣機",
+        "x": 4.2,
+        "y": 4.19,
+        "w": 0.6,
+        "d": 0.6,
+        "h": 0.85,
+        "rotation": 0,
+        "locked": false,
+        "color": "#95b8c9"
+      },
+      {
+        "id": "d7567ee1-5cac-4fc2-91ed-79c2d5be0768",
+        "type": "custom",
+        "name": "浴室櫃",
+        "x": 4.2,
+        "y": 0.5,
+        "w": 0.5,
+        "d": 0.45,
+        "h": 0.8,
+        "rotation": 0,
+        "locked": false,
+        "color": "#72bca6"
+      },
+      {
+        "id": "bee5693a-678d-4b6c-8553-06d83374059f",
+        "type": "bed",
+        "name": "雙人床",
+        "x": 2.5,
+        "y": 6.32,
+        "w": 1.5,
+        "d": 1.9,
+        "h": 0.55,
+        "rotation": 0,
+        "locked": false,
+        "color": "#ad91d7"
+      },
+      {
+        "id": "c8174def-0c03-4615-a565-0a81755fb00e",
+        "type": "shelf",
+        "name": "書架",
+        "x": 0.55,
+        "y": 7.65,
+        "w": 0.85,
+        "d": 0.35,
+        "h": 1.8,
+        "rotation": 0,
+        "locked": false,
+        "color": "#ba9971"
+      },
+      {
+        "id": "4029efd3-1503-4554-bc6b-64da57ed8ac6",
+        "type": "bed",
+        "name": "雙人床",
+        "x": 7.5,
+        "y": 6.32,
+        "w": 1.5,
+        "d": 1.9,
+        "h": 0.55,
+        "rotation": 0,
+        "locked": false,
+        "color": "#ad91d7"
+      },
+      {
+        "id": "0c4afcfc-17f9-4040-8073-ee49378ac004",
+        "type": "shelf",
+        "name": "書架",
+        "x": 5.55,
+        "y": 7.65,
+        "w": 0.85,
+        "d": 0.35,
+        "h": 1.8,
+        "rotation": 0,
+        "locked": false,
+        "color": "#ba9971"
+      }
+    ],
+    "measurements": [
+      {
+        "id": "cd87ada6-bb3e-4d8e-8c9b-749fa6aea5e3",
+        "a": {
+          "x": 5.4,
+          "y": 0.2
+        },
+        "b": {
+          "x": 9.8,
+          "y": 4.44
+        }
+      }
+    ]
+  }
+}

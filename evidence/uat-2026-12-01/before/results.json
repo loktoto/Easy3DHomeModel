@@ -1,0 +1,102 @@
+{
+  "phase": "before",
+  "ranAt": "2026-12-02T04:37:54.334Z",
+  "viewport": "1440x900",
+  "issues": {
+    "116": {
+      "traceCount": 1,
+      "applyDisabledBeforeBadUpload": false,
+      "applyDisabledAfterBadUpload": true,
+      "status": "圖片無效或太大"
+    },
+    "117": {
+      "name": "書架",
+      "from": {
+        "x": 0.55,
+        "y": 7.65
+      },
+      "to": {
+        "x": -53.8,
+        "y": 17.4
+      },
+      "distanceM": 55.22
+    },
+    "118": {
+      "tested": 9,
+      "selections": [
+        {
+          "name": "梳化",
+          "selected": "牆身"
+        },
+        {
+          "name": "飯枱",
+          "selected": "牆身"
+        },
+        {
+          "name": "廚櫃",
+          "selected": "牆身"
+        },
+        {
+          "name": "雪櫃",
+          "selected": "牆身"
+        },
+        {
+          "name": "洗衣機",
+          "selected": "雙人床"
+        },
+        {
+          "name": "浴室櫃",
+          "selected": "牆身"
+        },
+        {
+          "name": "雙人床",
+          "selected": "牆身"
+        },
+        {
+          "name": "書架",
+          "selected": "書架"
+        },
+        {
+          "name": "樓梯（地下）",
+          "selected": "樓梯（一樓）"
+        }
+      ]
+    },
+    "119": {
+      "alertMessage": null,
+      "importedFurniture": {
+        "x": 0,
+        "y": 3.62,
+        "type": "sofa"
+      },
+      "imported": true
+    },
+    "120": {
+      "checkText": "✓ 圖則檢查通過\n\n沒有發現門窗重疊、超出牆身、牆身斷開或傢俬碰撞。此檢查只作規劃輔助，不取代現場覆尺及專業結構評估。",
+      "swingText": "門弧互相重疊\n門弧互相重疊",
+      "swingCount": 2
+    },
+    "121": {
+      "alertMessage": null,
+      "importedFurniture": {
+        "x": -5,
+        "y": -5,
+        "type": "sofa"
+      },
+      "imported": true
+    },
+    "122": {
+      "status": "請點選兩個不同位置",
+      "applyDisabledAfterUpload": true,
+      "applyReady": true,
+      "applyStatus": "比例校準完成",
+      "preview": {
+        "nonWhite": 200700,
+        "transparent": 0,
+        "total": 506700
+      },
+      "traceCount": 1,
+      "traceDataLen": 48207
+    }
+  }
+}
