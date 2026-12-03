@@ -34,11 +34,11 @@ function grid(ctx,w,h,view,toScreen){
  const s=view.scale;let step=s>105?.25:s>48?.5:s>24?1:2;
  const min=toWorld({x:0,y:0},view,w,h),max=toWorld({x:w,y:h},view,w,h);
  const a=Math.floor(min.x/step)*step,b=Math.ceil(max.x/step)*step,c=Math.floor(min.y/step)*step,d=Math.ceil(max.y/step)*step;
- ctx.strokeStyle=C("#203249","#dce5dd");ctx.lineWidth=1;ctx.beginPath();
+ ctx.strokeStyle=C("#1b2c40","#dce5dd");ctx.lineWidth=1;ctx.beginPath();
  for(let x=a;x<=b+.00001;x+=step){const p=toScreen({x,y:0});ctx.moveTo(Math.round(p.x)+.5,0);ctx.lineTo(Math.round(p.x)+.5,h);}
  for(let y=c;y<=d+.00001;y+=step){const p=toScreen({x:0,y});ctx.moveTo(0,Math.round(p.y)+.5);ctx.lineTo(w,Math.round(p.y)+.5);}
  ctx.stroke();
- const origin=toScreen({x:0,y:0});line(ctx,{x:origin.x,y:0},{x:origin.x,y:h},C("#2a4761","#aabdb2"),1);line(ctx,{x:0,y:origin.y},{x:w,y:origin.y},C("#2a4761","#aabdb2"),1);
+ const origin=toScreen({x:0,y:0});line(ctx,{x:origin.x,y:0},{x:origin.x,y:h},C("#2b4d6b","#aabdb2"),1);line(ctx,{x:0,y:origin.y},{x:w,y:origin.y},C("#2b4d6b","#aabdb2"),1);
 }
 function toWorld(p,view,w,h){return G.point((p.x-w/2-view.panX)/view.scale,(p.y-h/2-view.panY)/view.scale);}
 function paint2D(ctx,w,h,model,opts){
@@ -58,7 +58,7 @@ function paint2D(ctx,w,h,model,opts){
   const a=S(wall.a),b=S(wall.b),len=G.length(wall.a,wall.b);
   if(len<.01)continue;
   const intervals=(wallOpening.get(wall.id)||[]).map(o=>({start:G.clamp((o.offset-o.width/2)/len,0,1),end:G.clamp((o.offset+o.width/2)/len,0,1)})).sort((a,b)=>a.start-b.start);
-  let cursor=0;const col=chosen.kind==="wall"&&chosen.id===wall.id?C("#ffcb7f","#a35b00"):C("#ddebf4","#344e46");
+  let cursor=0;const col=chosen.kind==="wall"&&chosen.id===wall.id?C("#ffcb7f","#a35b00"):C("#e8f4fd","#3f5f56");
   for(const interval of intervals){if(interval.start>cursor){line(ctx,S(G.lerp(wall.a,wall.b,cursor)),S(G.lerp(wall.a,wall.b,interval.start)),col,Math.max(4,wall.thickness*sc));}cursor=Math.max(cursor,interval.end);}
   if(cursor<1)line(ctx,S(G.lerp(wall.a,wall.b,cursor)),b,col,Math.max(4,wall.thickness*sc));
   if(chosen.kind==="wall"&&chosen.id===wall.id){for(const p of [a,b]){ctx.fillStyle=C("#ffcb7f","#a35b00");ctx.beginPath();ctx.arc(p.x,p.y,7,0,Math.PI*2);ctx.fill();}}
@@ -85,7 +85,7 @@ function paint2D(ctx,w,h,model,opts){
   ctx.beginPath();corners.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();
   ctx.fillStyle=rgba(f.color,.62);ctx.fill();ctx.strokeStyle=chosen.kind==="furniture"&&chosen.id===f.id?C("#ffdd89","#9a5600"):f.locked?C("#edca96","#745322"):C("#b9dbea","#355b52");ctx.lineWidth=chosen.id===f.id&&chosen.kind==="furniture"?3:1.5;ctx.stroke();
   const center=S(f);ctx.font="700 12px system-ui,sans-serif";ctx.textBaseline="middle";ctx.textAlign="center";ctx.fillStyle=C("#f5f9ff","#172b2a");
-  if(Math.min(f.w,f.d)*sc>39){const name=(f.locked?"🔒 ":"")+f.name.slice(0,10),size=F(f.w)+" × "+F(f.d);ctx.fillText(name,center.x,center.y-6);if(dims)ctx.fillText(size,center.x,center.y+11);if(opts.avoidLabelOverlap){const width=Math.max(ctx.measureText(name).width,dims?ctx.measureText(size).width:0)+8;reserved.push({x:center.x-width/2,y:center.y-16,w:width,h:36});}}
+  if(Math.min(f.w,f.d)*sc>39){const name=(f.locked?"🔒 ":"")+f.name.slice(0,10),size=F(f.w)+" × "+F(f.d),room=Math.min(f.w,f.d)*sc-8,sizeFits=dims&&ctx.measureText(size).width<=room;ctx.fillText(name,center.x,center.y-(sizeFits?6:0));if(sizeFits)ctx.fillText(size,center.x,center.y+11);if(opts.avoidLabelOverlap){const width=Math.max(ctx.measureText(name).width,sizeFits?ctx.measureText(size).width:0)+8;reserved.push({x:center.x-width/2,y:center.y-16,w:width,h:sizeFits?36:22});}}
   else ctx.fillText(f.locked?"🔒":"▣",center.x,center.y);
  }
  for(const q of measurements){
@@ -116,7 +116,7 @@ function paint2D(ctx,w,h,model,opts){
  }
 }
 function drawPlanDecorations(ctx,w,h,model,opts){
- const floor=opts.floor||0,meta=G.cleanPlanMeta(model.planMeta),s=G.niceScale(opts.view.scale,Math.min(w*.13,140)),font=Math.max(11,Math.min(20,Math.min(w,h)*.018)),fg=C("#dce9f1","#18382d"),bg=C("#15283a","#f5f8f3");
+ const floor=opts.floor||0,meta=G.cleanPlanMeta(model.planMeta),s=G.niceScale(opts.view.scale,Math.min(w*.13,140)),font=Math.max(11,Math.min(20,Math.min(w,h)*.018)),fg=C("#dce9f1","#18382d"),bg=C("rgba(10,18,30,.82)","#f5f8f3");
  const t=window.EasyHomeI18n?.t||((x)=>x),names={wall:"牆身",door:"門",window:"窗",furniture:"傢俬",measurement:"量度線"};
  const text=(v,x,y)=>{ctx.fillStyle=fg;ctx.fillText(v,x,y);};
  ctx.save();ctx.font="600 "+font+"px system-ui,sans-serif";ctx.textBaseline="middle";ctx.textAlign="left";
@@ -184,13 +184,13 @@ function boxOnWall(model,proj,faces,wall,t0,t1,z,h,floor){
 function paint3D(ctx,w,h,model,opts){
  const bounds=G.getBounds(model),project=projectFactory(w,h,bounds,opts),hits=[],faces=[];
  const pad=1.5,minX=bounds.minX-pad,maxX=bounds.maxX+pad,minY=bounds.minY-pad,maxY=bounds.maxY+pad;
- polygon(ctx,[[minX,minY,-.2],[maxX,minY,-.2],[maxX,maxY,-.2],[minX,maxY,-.2]].map(project),C("#172c3d","#dbe5db"),C("#365267","#829a89"));
+ polygon(ctx,[[minX,minY,-.2],[maxX,minY,-.2],[maxX,maxY,-.2],[minX,maxY,-.2]].map(project),C("#0f1d2e","#dbe5db"),C("#2a4358","#829a89"));
  const step=Math.max(bounds.width,bounds.height)>18?2:.5;
  for(let x=Math.floor(minX/step)*step;x<=maxX;x+=step){
-  const a=project([x,minY,-.19]),b=project([x,maxY,-.19]);line(ctx,a,b,C("#2a465b","#aebfb2"),.8);
+  const a=project([x,minY,-.19]),b=project([x,maxY,-.19]);line(ctx,a,b,C("#1f3549","#aebfb2"),.8);
  }
  for(let y=Math.floor(minY/step)*step;y<=maxY;y+=step){
-  const a=project([minX,y,-.19]),b=project([maxX,y,-.19]);line(ctx,a,b,C("#2a465b","#aebfb2"),.8);
+  const a=project([minX,y,-.19]),b=project([maxX,y,-.19]);line(ctx,a,b,C("#1f3549","#aebfb2"),.8);
  }
  const floorCount=G.clamp(Math.round(Number(model.floorCount)||1),1,5);
  const floorH=Number(model.floorHeight)||3;
@@ -234,8 +234,15 @@ function paint3D(ctx,w,h,model,opts){
 }
 function draw(canvas,ctx,model,opts){
  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return [];
- ctx.clearRect(0,0,w,h);ctx.fillStyle=C("#0b1727","#f7f7f2");ctx.fillRect(0,0,w,h);
- if(opts.mode==="3d")return paint3D(ctx,w,h,model,opts);
+ ctx.clearRect(0,0,w,h);
+ if(opts.mode==="3d"){
+  ctx.fillStyle=C("#0a1524","#f7f7f2");ctx.fillRect(0,0,w,h);
+  return paint3D(ctx,w,h,model,opts);
+ }
+ const glow=ctx.createRadialGradient(w*.3,h*.02,0,w*.3,h*.02,Math.max(w,h)*1.15);
+ if(light()){glow.addColorStop(0,"#fbfcf8");glow.addColorStop(1,"#eef1ea");}
+ else{glow.addColorStop(0,"#0e1c2e");glow.addColorStop(.55,"#080f1b");glow.addColorStop(1,"#05080e");}
+ ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
  paint2D(ctx,w,h,model,opts);if(opts.planDecorations)drawPlanDecorations(ctx,w,h,model,opts);return [];
 }
 function projectPoint(canvas,model,orbit,xyz){
@@ -245,7 +252,7 @@ function fitOrbit(canvas,model,orbit){
  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return {...orbit};
  const b=G.getBounds(model),floorH=Number(model.floorHeight)||3;
  const top=Math.max(1,((model.floorCount||1)-1)*floorH,...model.walls.map(v=>(Number(v.floor)||0)*floorH+v.height),...model.furniture.map(v=>(Number(v.floor)||0)*floorH+v.h));
- const fitted={...orbit,targetZ:top/2,distance:.65},pad=Math.max(b.width,b.height)>18?3.5:2;
+ const fitted={...orbit,targetZ:top/2,distance:.34},pad=Math.max(b.width,b.height)>18?2.6:.9;
  const points=[];for(const x of [b.minX-pad,b.maxX+pad])for(const y of [b.minY-pad,b.maxY+pad])for(const z of [-.25,top])points.push([x,y,z]);
  const margin=Math.min(32,Math.min(w,h)*.09);
  for(let i=0;i<70;i++){const project=projectFactory(w,h,b,{orbit:fitted});if(points.map(project).every(p=>p.valid&&p.x>=margin&&p.x<=w-margin&&p.y>=margin&&p.y<=h-margin))break;fitted.distance*=1.12;}

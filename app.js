@@ -892,7 +892,7 @@ function floorCount(){return G.clamp(Math.round(Number(model().floorCount)||1),1
 function renderFloors(){
  const count=floorCount(),box=$("floorTabs");box.textContent="";
  for(let i=0;i<count;i++){
-  const b=document.createElement("button");b.className="floor-tab"+(i===ui.floor?" active":"");
+  const b=document.createElement("button");b.className="floor-tab"+(i===ui.floor?" active":"");b.dataset.short=i===0?"G/F":i+"/F";
   b.dataset.floor=String(i);b.textContent=floorLabel(i);b.setAttribute("aria-pressed",String(i===ui.floor));box.append(b);
  }
  $("removeFloor").disabled=count<=1;$("addFloor").disabled=count>=5;

@@ -33,6 +33,7 @@ jobs:
           node --check core.js
           node --check renderer.js
           node --check app.js
+          node --check ui.js
       - name: Run geometry and backup tests
         run: node --test tests/*.test.cjs
       - name: Build standalone Convika HTML and ZIP

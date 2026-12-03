@@ -3,16 +3,46 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0c1423">
+  <meta name="theme-color" content="#05080e">
   <meta name="description" content="Easy3DHome — 免費開源的 2D 平面圖與 3D 裝修規劃工具。畫牆、加門窗、放傢俬、量尺寸、自動儲存。">
   <title>Easy3DHome · 免費開源裝修圖</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-house" viewBox="0 0 24 24"><path d="M4 10.6 12 4l8 6.6V20a1 1 0 0 1-1 1h-5.2v-6.2H10.2V21H5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5.1.7c0 1.8-2.6 2.1-2.6 4"/><path d="M12 17.2h.01"/></symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.6 8.6 0 1 0 20.5 14.2Z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></symbol>
+  <symbol id="i-2d" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.2h17M9.2 9.2V20.5M9.2 14.8h11.3"/></symbol>
+  <symbol id="i-3d" viewBox="0 0 24 24"><path d="m12 2.8 8.2 4.6v9.2L12 21.2l-8.2-4.6V7.4z"/><path d="m3.8 7.4 8.2 4.6 8.2-4.6"/><path d="M12 12v9.2"/></symbol>
+  <symbol id="i-cursor" viewBox="0 0 24 24"><path d="m5 3 7.2 17.8 2.3-6.6 6.6-2.3z"/></symbol>
+  <symbol id="i-room" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.5" stroke-dasharray="3.2 3.2"/><path d="M4 20 20 4"/></symbol>
+  <symbol id="i-wall" viewBox="0 0 24 24"><path d="M4.5 19.5 19.5 4.5"/><circle cx="4.5" cy="19.5" r="2.1"/><circle cx="19.5" cy="4.5" r="2.1"/></symbol>
+  <symbol id="i-door" viewBox="0 0 24 24"><path d="M5 21V4.5h8V21"/><path d="M13 4.5a8 8 0 0 1 6.5 8"/><path d="M4 21h10"/></symbol>
+  <symbol id="i-window" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.6"/><path d="M12 4v16M4 12h16"/></symbol>
+  <symbol id="i-sofa" viewBox="0 0 24 24"><path d="M6 11V8.2A2.2 2.2 0 0 1 8.2 6h7.6A2.2 2.2 0 0 1 18 8.2V11"/><path d="M3.5 12.2a2 2 0 0 1 2 2v1.3h13v-1.3a2 2 0 0 1 2-2"/><path d="M5.5 15.5V18M18.5 15.5V18"/></symbol>
+  <symbol id="i-wand" viewBox="0 0 24 24"><path d="m4 20 8.5-8.5"/><path d="m14 3 1.3 3.2L18.5 7.5l-3.2 1.3L14 12l-1.3-3.2L9.5 7.5l3.2-1.3z"/><path d="m19 14 .7 1.6L21 16.3l-1.3.7L19 18.6l-.7-1.6L17 16.3l1.3-.7z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12.5 5.2 5.2L20 6.5"/></symbol>
+  <symbol id="i-ruler" viewBox="0 0 24 24"><path d="m4.2 16.2 12-12 3.6 3.6-12 12z"/><path d="m8.4 8.4 2 2m1.2-4.2 2 2m1.2-4.2 2 2"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8.2 12.5V6.6a1.6 1.6 0 0 1 3.2 0v4.6"/><path d="M11.4 11.2V4.8a1.6 1.6 0 0 1 3.2 0v6.4"/><path d="M14.6 11.2V6.6a1.6 1.6 0 0 1 3.2 0v7.2"/><path d="M17.8 9.6a1.6 1.6 0 0 1 3.2 0v5.1a7 7 0 0 1-7 7h-1.1a6 6 0 0 1-4.9-2.6l-3.3-5a1.6 1.6 0 0 1 2.6-1.8l2.5 2.7"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 6.5 4 11.5l5 5"/><path d="M4 11.5h10.5a5.5 5.5 0 0 1 0 11H12"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 6.5 5 5-5 5"/><path d="M20 11.5H9.5a5.5 5.5 0 0 0 0 11H12"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9"/><path d="M20 9V5.5A1.5 1.5 0 0 0 18.5 4H15"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20H9"/><path d="M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 13 11"/><path d="M10 20H4v-6"/><path d="m4 20 7-7"/></symbol>
+  <symbol id="i-magnet" viewBox="0 0 24 24"><path d="M6 4v7a6 6 0 0 0 12 0V4"/><path d="M6 9h4M14 9h4"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h8M18 7h2M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+</svg>
 <div class="app">
   <header class="top">
     <div class="identity">
-      <span class="mark" aria-hidden="true">⌂</span>
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-house"/></svg></span>
       <div><div class="eyebrow">FREE · OPEN SOURCE · LOCAL FIRST</div><h1>Easy<b>3D</b>Home</h1></div>
     </div>
     <div class="project-head">
@@ -21,35 +51,42 @@
       <span id="saveStatus" class="save-status" aria-live="polite">本機儲存</span>
     </div>
     <div class="head-actions">
-      <button id="projectsButton" class="subtle">專案</button>
-      <button id="exportButton" class="subtle">匯出 JSON</button>
-      <button id="helpButton" class="subtle icon-button" title="使用教學" aria-label="使用教學">?</button>
-      <a class="source-link" href="https://github.com/loktoto/Easy3DHomeModel" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      <button id="paletteButton" class="palette-trigger" type="button" title="⌘K" aria-label="⌘K"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><kbd>⌘K</kbd></button>
+      <button id="themeToggle" class="subtle icon-button" type="button" title="外觀" aria-label="外觀"><svg class="ic" aria-hidden="true"><use href="#i-theme"/></svg></button>
+      <button id="projectsButton" class="subtle" type="button" title="專案" aria-label="專案"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span>專案</span></button>
+      <button id="exportButton" class="subtle" type="button" title="匯出 JSON" aria-label="匯出 JSON"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>匯出 JSON</span></button>
+      <button id="helpButton" class="subtle icon-button" type="button" title="使用教學" aria-label="使用教學"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg></button>
+      <a class="source-link" href="https://github.com/loktoto/Easy3DHomeModel" target="_blank" rel="noopener noreferrer"><span>GitHub</span><svg class="ic" aria-hidden="true"><use href="#i-external"/></svg></a>
     </div>
   </header>
   <nav class="toolbar" aria-label="編輯工具">
     <div class="tool-top">
-      <div class="tabs"><button id="view2d" class="tab active" aria-pressed="true">▦ 2D 平面圖</button><button id="view3d" class="tab" aria-pressed="false">⬡ 3D 模型</button></div>
+      <div class="tabs"><button id="view2d" class="tab active" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-2d"/></svg>2D 平面圖</button><button id="view3d" class="tab" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-3d"/></svg>3D 模型</button></div>
       <div class="floor-bar" aria-label="樓層"><span class="floor-label">樓層</span><div id="floorTabs" class="floor-tabs"></div><button id="addFloor" class="floor-act" title="新增樓層" aria-label="新增樓層">＋</button><button id="removeFloor" class="floor-act" title="刪除頂層" aria-label="刪除頂層">－</button></div>
     </div>
-    <div class="tool-scroll">
-      <button data-tool="select" class="tool active" title="選取及移動物件">↖ <span>選取</span></button>
-      <button data-tool="room" class="tool" title="點兩個對角快速建立長方形房間">▣ <span>畫房間</span></button>
-      <button data-tool="wall" class="tool" title="連續點選兩點畫牆">╱ <span>逐幅畫牆</span></button>
-      <button data-tool="door" class="tool" title="按一下牆身加門">▯ <span>門</span></button>
-      <button data-tool="window" class="tool" title="按一下牆身加窗">▤ <span>窗</span></button>
-      <button id="addFurnitureButton" class="tool" title="新增傢俬">▣ <span>傢俬</span></button>
-      <button id="buildButton" class="tool small" title="輸入尺寸，一次建立多房家居">⌂ <span>建屋精靈</span></button>
-      <button id="checkButton" class="tool small" title="檢查門窗、牆身及傢俬問題">✓ <span>檢查</span></button>
-      <button data-tool="measure" class="tool" title="點選兩點測量距離">⌁ <span>量度</span></button>
-      <button data-tool="pan" class="tool" title="拖動畫布">✥ <span>移動畫布</span></button>
+    <div class="tool-rail">
+      <div class="tool-scroll">
+        <button data-tool="select" class="tool active" title="選取及移動物件"><svg class="ic" aria-hidden="true"><use href="#i-cursor"/></svg><span>選取</span></button>
+        <button data-tool="room" class="tool" title="點兩個對角快速建立長方形房間"><svg class="ic" aria-hidden="true"><use href="#i-room"/></svg><span>畫房間</span></button>
+        <button data-tool="wall" class="tool" title="連續點選兩點畫牆"><svg class="ic" aria-hidden="true"><use href="#i-wall"/></svg><span>逐幅畫牆</span></button>
+        <button data-tool="door" class="tool" title="按一下牆身加門"><svg class="ic" aria-hidden="true"><use href="#i-door"/></svg><span>門</span></button>
+        <button data-tool="window" class="tool" title="按一下牆身加窗"><svg class="ic" aria-hidden="true"><use href="#i-window"/></svg><span>窗</span></button>
+        <button id="addFurnitureButton" class="tool" title="新增傢俬"><svg class="ic" aria-hidden="true"><use href="#i-sofa"/></svg><span>傢俬</span></button>
+        <button id="buildButton" class="tool small" title="輸入尺寸，一次建立多房家居"><svg class="ic" aria-hidden="true"><use href="#i-wand"/></svg><span>建屋精靈</span></button>
+        <button id="checkButton" class="tool small" title="檢查門窗、牆身及傢俬問題"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>檢查</span></button>
+        <button data-tool="measure" class="tool" title="點選兩點測量距離"><svg class="ic" aria-hidden="true"><use href="#i-ruler"/></svg><span>量度</span></button>
+        <button data-tool="pan" class="tool" title="拖動畫布"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg><span>移動畫布</span></button>
+      </div>
+      <button id="toolMore" class="tool-more" type="button" aria-label="更多工具" title="更多工具"><svg class="ic" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+    </div>
+    <div class="tool-util">
       <div class="separator"></div>
       <button id="snapButton" class="tool active small" aria-pressed="true">吸附：開</button>
       <button id="dimsButton" class="tool active small" aria-pressed="true">尺寸：開</button>
-      <button id="undoButton" class="tool small" title="復原 (Ctrl/⌘+Z)">↶</button>
-      <button id="redoButton" class="tool small" title="重做">↷</button>
-      <button id="fitButton" class="tool small" title="全部置中">⊞</button>
-      <button id="propertiesButton" class="tool small mobile-only" title="屬性">設定</button>
+      <button id="undoButton" class="tool small icon-only" title="復原 (Ctrl/⌘+Z)" aria-label="復原"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
+      <button id="redoButton" class="tool small icon-only" title="重做" aria-label="重做"><svg class="ic" aria-hidden="true"><use href="#i-redo"/></svg></button>
+      <button id="fitButton" class="tool small icon-only" title="全部置中" aria-label="全部置中"><svg class="ic" aria-hidden="true"><use href="#i-fit"/></svg></button>
+      <button id="propertiesButton" class="tool small mobile-only" title="屬性"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>設定</span></button>
     </div>
   </nav>
   <main class="workspace">
@@ -57,13 +94,14 @@
       <canvas id="stage" tabindex="0" aria-label="可編輯平面圖畫布；使用工具列選擇畫牆、量度、傢俬"></canvas>
       <div class="viewport-info"><span id="modeHint">先畫房間，再加門窗及傢俬。</span><span id="drawingStats">0 幅牆 · 0 件傢俬</span></div>
       <div id="startTip" class="start-tip">
-        <div class="start-icon">⌂</div>
+        <div class="start-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-house"/></svg></div>
         <h2>開始設計你的屋企</h2>
         <p>只需在畫布點兩個角，就可以建立第一間房；之後可以自由畫牆、加門窗和擺傢俬。</p>
-        <div class="start-buttons"><button id="startRoom" class="primary">▣ 畫第一間房</button><button id="startWall" class="ghost">逐幅畫牆</button><button id="startBuild" class="ghost">⌂ 建屋精靈</button><button id="loadDemo" class="ghost">示範圖</button></div>
+        <div class="start-steps" aria-hidden="true"><span><b>1</b>畫房間</span><span><b>2</b>門窗</span><span><b>3</b>3D 模型</span></div>
+        <div class="start-buttons"><button id="startRoom" class="primary"><svg class="ic" aria-hidden="true"><use href="#i-room"/></svg>畫第一間房</button><button id="startWall" class="ghost"><svg class="ic" aria-hidden="true"><use href="#i-wall"/></svg>逐幅畫牆</button><button id="startBuild" class="ghost"><svg class="ic" aria-hidden="true"><use href="#i-wand"/></svg>建屋精靈</button><button id="loadDemo" class="ghost"><svg class="ic" aria-hidden="true"><use href="#i-2d"/></svg>示範圖</button></div>
         <small>毋須註冊 · 自動儲存在此瀏覽器 · 資料不會上傳</small>
       </div>
-      <div class="viewport-controls"><button id="zoomIn" aria-label="放大">＋</button><button id="zoomOut" aria-label="縮小">－</button><button id="fitBottom" aria-label="顯示全部">⤢</button></div>
+      <div class="viewport-controls"><button id="zoomIn" aria-label="放大"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button><button id="zoomOut" aria-label="縮小"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><button id="fitBottom" aria-label="顯示全部"><svg class="ic" aria-hidden="true"><use href="#i-expand"/></svg></button></div>
       <button id="northArrow" class="plan-compass" title="北方方向" aria-label="北方方向" hidden><span id="northDial">↑</span><small id="northLabel">N 0°</small></button><div id="planHud" class="plan-hud" hidden><div id="planLegendBox" class="plan-legend"></div><div id="scaleBar" class="plan-scale"><i id="scaleBarFill"></i><span id="scaleBarText"></span></div></div><div class="view-corner"><span id="scaleLabel">1 格 = 0.5 m</span><span id="selectionHint"></span></div>
       <div id="toast" role="status" aria-live="polite"></div>
     </section>
@@ -115,7 +153,7 @@
     <div class="field"><label for="homeFloors">樓層數目</label><select id="homeFloors"><option value="1">1 層</option><option value="2" selected>2 層（地下＋一樓）</option></select></div>
   </div>
   <div id="homePreview" class="wizard-preview" aria-live="polite"></div>
-  <div class="dialog-actions"><button id="buildHome" class="primary">⌂ 建立圖則</button><button class="ghost" data-close="homeDialog">取消</button></div>
+  <div class="dialog-actions"><button id="buildHome" class="primary"><svg class="ic" aria-hidden="true"><use href="#i-house"/></svg><span>建立圖則</span></button><button class="ghost" data-close="homeDialog">取消</button></div>
 </dialog>
 <dialog id="checkDialog" class="dialog">
   <div class="dialog-head"><h2>圖則檢查</h2><button class="close-dialog" data-close="checkDialog" aria-label="關閉">✕</button></div>
@@ -147,6 +185,11 @@
 <h3>封閉區域</h3><div id="planRooms" class="plan-schedule"></div>
 <h3>門窗表</h3><div id="openingSchedule" class="plan-schedule"></div>
 <div class="dialog-actions"><button class="primary" data-close="planStatsDialog">知道了</button></div></dialog>
+<dialog id="commandPalette" class="dialog" aria-label="⌘K">
+  <div class="palette-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="paletteInput" type="text" placeholder="⌘K" autocomplete="off" spellcheck="false" aria-label="⌘K" aria-controls="paletteList"></div>
+  <div id="paletteList" class="palette-list" role="listbox" aria-label="⌘K"></div>
+  <div class="palette-foot"><span>↑ ↓</span><span>↵</span><span>esc</span></div>
+</dialog>
 <input id="importFile" type="file" accept=".json,application/json" hidden>
 <script src="./cloud-config.js" defer></script>
 <script src="./cloud.js" defer></script>
@@ -154,5 +197,6 @@
 <script src="./core.js" defer></script>
 <script src="./renderer.js" defer></script>
 <script src="./app.js" defer></script>
+<script src="./ui.js" defer></script>
 </body>
 </html>
