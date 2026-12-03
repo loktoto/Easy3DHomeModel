@@ -174,11 +174,97 @@
   }
 
   const scrim = $("inspectorScrim");
+  let sheetOpenedAt = 0;
+  const sheetEl = $("inspector");
+  if (sheetEl) {
+    new MutationObserver(() => {
+      if (sheetEl.classList.contains("open")) sheetOpenedAt = performance.now();
+    }).observe(sheetEl, { attributes: true, attributeFilter: ["class"] });
+  }
   if (scrim) {
     scrim.addEventListener("click", () => {
+      // Ignore the tap that just opened the sheet (it lands on the new scrim).
+      if (performance.now() - sheetOpenedAt < 450) return;
       const close = $("closeInspector");
       if (close) close.click();
-      else { const panel = $("inspector"); if (panel) panel.classList.remove("open"); }
+      else if (sheetEl) sheetEl.classList.remove("open");
+    });
+  }
+
+
+  // Contextual selection bar: mirrors the inspector's action buttons.
+  const bar = $("selectionBar");
+  const panel = $("inspectorContent");
+  if (bar && panel) {
+    const sync = () => {
+      if (!panel.querySelector(".item-summary")) { bar.classList.remove("show"); return; }
+      let any = false;
+      bar.querySelectorAll("[data-bar-act]").forEach((b) => {
+        const act = b.dataset.barAct;
+        let label = "";
+        if (act === "properties") {
+          const props = $("propertiesButton");
+          if (!props) { b.hidden = true; return; }
+          label = props.title || props.textContent || "";
+        } else {
+          const src = panel.querySelector('[data-act="' + act + '"]');
+          if (!src) { b.hidden = true; return; }
+          label = (src.textContent || "").trim();
+          const use = b.querySelector("use");
+          if (use && act === "lock") use.setAttribute("href", src.classList.contains("lock") ? "#i-unlock" : "#i-lock");
+        }
+        b.hidden = false;
+        any = true;
+        b.title = label;
+        b.setAttribute("aria-label", label);
+        const span = b.querySelector("span");
+        if (span) span.textContent = label;
+      });
+      bar.classList.toggle("show", any);
+    };
+    new MutationObserver(sync).observe(panel, { childList: true, subtree: true });
+    bar.addEventListener("click", (event) => {
+      const b = event.target.closest("[data-bar-act]");
+      if (!b || b.hidden) return;
+      if (b.dataset.barAct === "properties") { const p = $("propertiesButton"); if (p) p.click(); return; }
+      const src = panel.querySelector('[data-act="' + b.dataset.barAct + '"]');
+      if (src) src.click();
+    });
+    sync();
+  }
+
+  // Mobile sheet: drag the grabber down to dismiss.
+  const sheet = $("inspector");
+  const grabber = $("sheetGrabber");
+  if (sheet && grabber) {
+    let startY = null;
+    const move = (e) => {
+      if (startY === null) return;
+      const dy = Math.max(0, e.clientY - startY);
+      sheet.style.transform = "translateY(" + dy + "px)";
+    };
+    const finish = (e) => {
+      if (startY === null) return;
+      const dy = Math.max(0, e.clientY - startY);
+      startY = null;
+      sheet.style.transition = "";
+      sheet.style.transform = "";
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", finish);
+      if (dy > 70) {
+        const close = $("closeInspector");
+        if (close) close.click(); else sheet.classList.remove("open");
+      }
+    };
+    grabber.addEventListener("pointerdown", (e) => {
+      if (!sheet.classList.contains("open")) return;
+      e.preventDefault();
+      startY = e.clientY;
+      sheet.style.transition = "none";
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", finish);
+      window.addEventListener("pointercancel", finish);
     });
   }
 

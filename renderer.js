@@ -38,6 +38,12 @@ function grid(ctx,w,h,view,toScreen){
  for(let x=a;x<=b+.00001;x+=step){const p=toScreen({x,y:0});ctx.moveTo(Math.round(p.x)+.5,0);ctx.lineTo(Math.round(p.x)+.5,h);}
  for(let y=c;y<=d+.00001;y+=step){const p=toScreen({x:0,y});ctx.moveTo(0,Math.round(p.y)+.5);ctx.lineTo(w,Math.round(p.y)+.5);}
  ctx.stroke();
+ if(step<1){
+  ctx.strokeStyle=C("#223d59","#b9c9c0");ctx.lineWidth=1;ctx.beginPath();
+  for(let x=Math.ceil(min.x);x<=max.x;x++){const p=toScreen({x,y:0});ctx.moveTo(Math.round(p.x)+.5,0);ctx.lineTo(Math.round(p.x)+.5,h);}
+  for(let y=Math.ceil(min.y);y<=max.y;y++){const p=toScreen({x:0,y});ctx.moveTo(0,Math.round(p.y)+.5);ctx.lineTo(w,Math.round(p.y)+.5);}
+  ctx.stroke();
+ }
  const origin=toScreen({x:0,y:0});line(ctx,{x:origin.x,y:0},{x:origin.x,y:h},C("#2b4d6b","#aabdb2"),1);line(ctx,{x:0,y:origin.y},{x:w,y:origin.y},C("#2b4d6b","#aabdb2"),1);
 }
 function toWorld(p,view,w,h){return G.point((p.x-w/2-view.panX)/view.scale,(p.y-h/2-view.panY)/view.scale);}
@@ -86,7 +92,8 @@ function paint2D(ctx,w,h,model,opts){
   ctx.fillStyle=rgba(f.color,.62);ctx.fill();ctx.strokeStyle=chosen.kind==="furniture"&&chosen.id===f.id?C("#ffdd89","#9a5600"):f.locked?C("#edca96","#745322"):C("#b9dbea","#355b52");ctx.lineWidth=chosen.id===f.id&&chosen.kind==="furniture"?3:1.5;ctx.stroke();
   const center=S(f);ctx.font="700 12px system-ui,sans-serif";ctx.textBaseline="middle";ctx.textAlign="center";ctx.fillStyle=C("#f5f9ff","#172b2a");
   if(Math.min(f.w,f.d)*sc>39){const name=(f.locked?"🔒 ":"")+f.name.slice(0,10),size=F(f.w)+" × "+F(f.d),room=Math.min(f.w,f.d)*sc-8,sizeFits=dims&&ctx.measureText(size).width<=room;ctx.fillText(name,center.x,center.y-(sizeFits?6:0));if(sizeFits)ctx.fillText(size,center.x,center.y+11);if(opts.avoidLabelOverlap){const width=Math.max(ctx.measureText(name).width,sizeFits?ctx.measureText(size).width:0)+8;reserved.push({x:center.x-width/2,y:center.y-16,w:width,h:sizeFits?36:22});}}
-  else ctx.fillText(f.locked?"🔒":"▣",center.x,center.y);
+  else if(f.locked)ctx.fillText("🔒",center.x,center.y);
+  else{ctx.beginPath();ctx.arc(center.x,center.y,2.2,0,Math.PI*2);ctx.fillStyle=C("#eaf6ff","#172b2a");ctx.fill();}
  }
  for(const q of measurements){
   const a=S(q.a),b=S(q.b),active=chosen.kind==="measurement"&&chosen.id===q.id;

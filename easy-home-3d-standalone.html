@@ -790,7 +790,7 @@ button.issue:hover{border-color:rgba(255,200,121,.45);background:rgba(255,200,12
   .toolbar .tool{min-height:44px;padding:9px 10px}
   .tool-scroll [data-tool="select"]{order:-2}
   .tool-scroll #addFurnitureButton{order:-1}
-  .tool-more{right:4px;bottom:8px;top:auto;transform:none;width:36px;height:36px;min-width:36px;min-height:36px}
+  .tool-more{right:2px;bottom:6px;top:auto;transform:none;width:44px;height:44px;min-width:44px;min-height:44px}
   .tool-more.at-end{transform:scale(.85)}
   .toolbar .tool span{display:inline}
   .separator{margin:0 2px}
@@ -810,10 +810,6 @@ button.issue:hover{border-color:rgba(255,200,121,.45);background:rgba(255,200,12
   .panel-footer{margin-top:18px}
   .inspector:not(.open){visibility:hidden;pointer-events:none}
   .inspector.open{visibility:visible;pointer-events:auto}
-  .inspector::before{
-    content:"";display:block;width:38px;height:4px;border-radius:99px;
-    background:rgba(148,183,224,.3);margin:0 auto 12px;
-  }
   .mobile-only{display:inline-block}
   .tool.mobile-only{display:inline-flex}
   .panel-close.mobile-only{display:grid}
@@ -1142,6 +1138,8 @@ button.issue:hover{border-color:rgba(255,200,121,.45);background:rgba(255,200,12
   }
   .inspector.open{transform:none;visibility:visible;pointer-events:auto}
   #inspectorContent{flex:none;min-height:0;overflow:visible}
+  .sheet-grabber{display:block;flex:none;width:100%;height:20px;margin:-8px 0 0;cursor:grab;touch-action:none;position:relative}
+  .sheet-grabber::before{content:"";position:absolute;left:50%;top:6px;transform:translateX(-50%);width:36px;height:4px;border-radius:99px;background:rgba(148,183,224,.32)}
   .panel-title{margin-bottom:8px}
   .panel-footer{margin-top:14px}
   .mobile-only{display:inline-flex}
@@ -1179,6 +1177,82 @@ button.issue:hover{border-color:rgba(255,200,121,.45);background:rgba(255,200,12
   }
 }
 
+/* --------------------------------------------------------------------------
+   Contextual selection bar (mirrors the inspector actions)
+   -------------------------------------------------------------------------- */
+.selection-bar{
+  position:absolute;left:50%;top:12px;z-index:6;display:flex;gap:2px;padding:4px;
+  border-radius:14px;background:rgba(11,20,33,.9);border:1px solid var(--line-strong);
+  box-shadow:0 18px 44px rgba(0,0,0,.45);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  transform:translateX(-50%) translateY(8px);opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .18s var(--ease),transform .18s var(--ease);
+}
+.selection-bar.show{opacity:1;visibility:visible;pointer-events:none;transform:translateX(-50%)}
+.selection-bar.show button{pointer-events:auto}
+.selection-bar button{
+  height:40px;padding:0 11px;display:inline-flex;align-items:center;gap:6px;
+  border:1px solid transparent;background:transparent;color:#d8e8f8;
+  font-size:12px;font-weight:650;border-radius:10px;
+}
+.selection-bar button:hover{background:var(--hover);color:#fff}
+.selection-bar button .ic{width:16px;height:16px}
+.selection-bar button[hidden]{display:none}
+.selection-bar .bar-danger{color:#ffb3b3}
+.selection-bar .bar-danger:hover{background:rgba(255,120,120,.12);color:#ff9a9a}
+.selection-bar .bar-props{display:none}
+[data-theme="light"] .selection-bar{background:rgba(255,255,255,.94);border-color:#c9d6cf;box-shadow:0 18px 40px rgba(23,43,42,.18)}
+[data-theme="light"] .selection-bar button{color:#1c3f37}
+[data-theme="light"] .selection-bar .bar-danger{color:#a52131}
+[data-theme="light"] .selection-bar .bar-danger:hover{background:#fce8e8}
+
+/* Sheet grabber */
+.sheet-grabber{display:none}
+@media(max-width:780px){
+  .selection-bar{top:auto;bottom:72px}
+  .selection-bar button{width:44px;height:44px;padding:0;justify-content:center}
+  .selection-bar button span{display:none}
+  .selection-bar .bar-props{display:inline-flex}
+  .workspace:has(.inspector.open) .selection-bar{opacity:0;pointer-events:none}
+  .sheet-grabber{
+    display:block;flex:none;width:100%;height:22px;margin:-10px 0 0;cursor:grab;touch-action:none;position:relative;
+  }
+  .sheet-grabber::before{
+    content:"";position:absolute;left:50%;top:7px;transform:translateX(-50%);
+    width:38px;height:4px;border-radius:99px;background:rgba(148,183,224,.32);
+  }
+}
+
+/* Empty inspector illustration */
+.empty-inspector{position:relative;padding-top:66px}
+.empty-inspector::before{
+  content:"";position:absolute;top:0;left:0;width:48px;height:48px;border-radius:14px;
+  background:linear-gradient(135deg,rgba(79,227,193,.22),rgba(99,200,255,.14)) no-repeat center/26px 26px;
+  border:1px solid rgba(79,227,193,.24);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234fe3c1' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.6 12 4l8 6.6V20a1 1 0 0 1-1 1h-5.2v-6.2H10.2V21H5a1 1 0 0 1-1-1z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:center;background-size:26px 26px;
+}
+[data-theme="light"] .empty-inspector::before{border-color:rgba(17,104,90,.22)}
+
+/* --------------------------------------------------------------------------
+   Living details: slow aurora drift + breathing card glow
+   -------------------------------------------------------------------------- */
+@keyframes auroraShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes glowPulse{0%,100%{opacity:.55;transform:scale(.985)}50%{opacity:1;transform:scale(1.015)}}
+.mark,.start-icon{background-size:200% 200%;animation:auroraShift 14s ease-in-out infinite}
+.start-tip::after{
+  content:"";position:absolute;inset:-2px;border-radius:inherit;pointer-events:none;z-index:-1;
+  box-shadow:0 0 90px rgba(79,227,193,.16),0 0 30px rgba(99,200,255,.1);
+  animation:glowPulse 7s ease-in-out infinite;
+}
+[data-theme="light"] .start-tip::after{box-shadow:0 24px 70px rgba(17,104,90,.16),0 0 26px rgba(17,104,90,.08)}
+[data-theme="light"] .sheet-grabber::before{background:rgba(16,60,50,.28)}
+@media(prefers-reduced-motion:reduce){.mark,.start-icon,.start-tip::after{animation:none!important}}
+
+/* Desktop: the contextual bar takes over the status row while an object is selected. */
+@media(min-width:781px){
+  .stage-wrap:has(.selection-bar.show) #modeHint{opacity:0;pointer-events:none;transition:opacity .15s var(--ease)}
+}
+
 </style>
 </head>
 <body>
@@ -1193,6 +1267,11 @@ button.issue:hover{border-color:rgba(255,200,121,.45);background:rgba(255,200,12
   <symbol id="i-table" viewBox="0 0 24 24"><ellipse cx="12" cy="8.5" rx="9" ry="3.5"/><path d="M12 12v8M8 20h8"/></symbol>
   <symbol id="i-washer" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="13" r="4.5"/><path d="M7 6h.01M10 6h.01"/></symbol>
   <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 3 7.5 4.2v8.6L12 20l-7.5-4.2V7.2z"/><path d="m4.5 7.2 7.5 4.2 7.5-4.2M12 11.4V20"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="m6 7 1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/><path d="M10 11v6M14 11v6"/></symbol>
   <symbol id="i-house" viewBox="0 0 24 24"><path d="M4 10.6 12 4l8 6.6V20a1 1 0 0 1-1 1h-5.2v-6.2H10.2V21H5a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></symbol>
@@ -1286,10 +1365,19 @@ button.issue:hover{border-color:rgba(255,200,121,.45);background:rgba(255,200,12
       </div>
       <div class="viewport-controls"><button id="zoomIn" aria-label="放大"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button><button id="zoomOut" aria-label="縮小"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><button id="fitBottom" aria-label="顯示全部"><svg class="ic" aria-hidden="true"><use href="#i-expand"/></svg></button></div>
       <button id="northArrow" class="plan-compass" title="北方方向" aria-label="北方方向" hidden><span id="northDial">↑</span><small id="northLabel">N 0°</small></button><div id="planHud" class="plan-hud" hidden><div id="planLegendBox" class="plan-legend"></div><div id="scaleBar" class="plan-scale"><i id="scaleBarFill"></i><span id="scaleBarText"></span></div></div><div class="view-corner"><span id="scaleLabel">1 格 = 0.5 m</span><span id="selectionHint"></span></div>
+      <div id="selectionBar" class="selection-bar" role="toolbar" aria-label="快速操作">
+        <button type="button" data-bar-act="move"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg><span></span></button>
+        <button type="button" data-bar-act="rotate"><svg class="ic" aria-hidden="true"><use href="#i-rotate"/></svg><span></span></button>
+        <button type="button" data-bar-act="duplicate"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span></span></button>
+        <button type="button" data-bar-act="lock"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span></span></button>
+        <button type="button" data-bar-act="delete" class="bar-danger"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span></span></button>
+        <button type="button" data-bar-act="properties" class="bar-props"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span></span></button>
+      </div>
       <div id="toast" role="status" aria-live="polite"></div>
     </section>
     <button id="inspectorScrim" class="inspector-scrim" type="button" tabindex="-1" aria-hidden="true"></button>
     <aside id="inspector" class="inspector" aria-label="尺寸及物件屬性">
+      <div class="sheet-grabber" id="sheetGrabber" aria-hidden="true"></div>
       <div class="panel-title"><div><div class="eyebrow">DESIGN WORKSPACE</div><h2>屬性及尺寸</h2></div><button id="closeInspector" class="mobile-only panel-close" aria-label="關閉">✕</button></div>
       <div id="inspectorContent"></div>
       <div class="panel-footer">
@@ -2074,6 +2162,12 @@ function grid(ctx,w,h,view,toScreen){
  for(let x=a;x<=b+.00001;x+=step){const p=toScreen({x,y:0});ctx.moveTo(Math.round(p.x)+.5,0);ctx.lineTo(Math.round(p.x)+.5,h);}
  for(let y=c;y<=d+.00001;y+=step){const p=toScreen({x:0,y});ctx.moveTo(0,Math.round(p.y)+.5);ctx.lineTo(w,Math.round(p.y)+.5);}
  ctx.stroke();
+ if(step<1){
+  ctx.strokeStyle=C("#223d59","#b9c9c0");ctx.lineWidth=1;ctx.beginPath();
+  for(let x=Math.ceil(min.x);x<=max.x;x++){const p=toScreen({x,y:0});ctx.moveTo(Math.round(p.x)+.5,0);ctx.lineTo(Math.round(p.x)+.5,h);}
+  for(let y=Math.ceil(min.y);y<=max.y;y++){const p=toScreen({x:0,y});ctx.moveTo(0,Math.round(p.y)+.5);ctx.lineTo(w,Math.round(p.y)+.5);}
+  ctx.stroke();
+ }
  const origin=toScreen({x:0,y:0});line(ctx,{x:origin.x,y:0},{x:origin.x,y:h},C("#2b4d6b","#aabdb2"),1);line(ctx,{x:0,y:origin.y},{x:w,y:origin.y},C("#2b4d6b","#aabdb2"),1);
 }
 function toWorld(p,view,w,h){return G.point((p.x-w/2-view.panX)/view.scale,(p.y-h/2-view.panY)/view.scale);}
@@ -2122,7 +2216,8 @@ function paint2D(ctx,w,h,model,opts){
   ctx.fillStyle=rgba(f.color,.62);ctx.fill();ctx.strokeStyle=chosen.kind==="furniture"&&chosen.id===f.id?C("#ffdd89","#9a5600"):f.locked?C("#edca96","#745322"):C("#b9dbea","#355b52");ctx.lineWidth=chosen.id===f.id&&chosen.kind==="furniture"?3:1.5;ctx.stroke();
   const center=S(f);ctx.font="700 12px system-ui,sans-serif";ctx.textBaseline="middle";ctx.textAlign="center";ctx.fillStyle=C("#f5f9ff","#172b2a");
   if(Math.min(f.w,f.d)*sc>39){const name=(f.locked?"🔒 ":"")+f.name.slice(0,10),size=F(f.w)+" × "+F(f.d),room=Math.min(f.w,f.d)*sc-8,sizeFits=dims&&ctx.measureText(size).width<=room;ctx.fillText(name,center.x,center.y-(sizeFits?6:0));if(sizeFits)ctx.fillText(size,center.x,center.y+11);if(opts.avoidLabelOverlap){const width=Math.max(ctx.measureText(name).width,sizeFits?ctx.measureText(size).width:0)+8;reserved.push({x:center.x-width/2,y:center.y-16,w:width,h:sizeFits?36:22});}}
-  else ctx.fillText(f.locked?"🔒":"▣",center.x,center.y);
+  else if(f.locked)ctx.fillText("🔒",center.x,center.y);
+  else{ctx.beginPath();ctx.arc(center.x,center.y,2.2,0,Math.PI*2);ctx.fillStyle=C("#eaf6ff","#172b2a");ctx.fill();}
  }
  for(const q of measurements){
   const a=S(q.a),b=S(q.b),active=chosen.kind==="measurement"&&chosen.id===q.id;
@@ -3529,11 +3624,97 @@ bind();fit();refresh();startLocalWriter();
   }
 
   const scrim = $("inspectorScrim");
+  let sheetOpenedAt = 0;
+  const sheetEl = $("inspector");
+  if (sheetEl) {
+    new MutationObserver(() => {
+      if (sheetEl.classList.contains("open")) sheetOpenedAt = performance.now();
+    }).observe(sheetEl, { attributes: true, attributeFilter: ["class"] });
+  }
   if (scrim) {
     scrim.addEventListener("click", () => {
+      // Ignore the tap that just opened the sheet (it lands on the new scrim).
+      if (performance.now() - sheetOpenedAt < 450) return;
       const close = $("closeInspector");
       if (close) close.click();
-      else { const panel = $("inspector"); if (panel) panel.classList.remove("open"); }
+      else if (sheetEl) sheetEl.classList.remove("open");
+    });
+  }
+
+
+  // Contextual selection bar: mirrors the inspector's action buttons.
+  const bar = $("selectionBar");
+  const panel = $("inspectorContent");
+  if (bar && panel) {
+    const sync = () => {
+      if (!panel.querySelector(".item-summary")) { bar.classList.remove("show"); return; }
+      let any = false;
+      bar.querySelectorAll("[data-bar-act]").forEach((b) => {
+        const act = b.dataset.barAct;
+        let label = "";
+        if (act === "properties") {
+          const props = $("propertiesButton");
+          if (!props) { b.hidden = true; return; }
+          label = props.title || props.textContent || "";
+        } else {
+          const src = panel.querySelector('[data-act="' + act + '"]');
+          if (!src) { b.hidden = true; return; }
+          label = (src.textContent || "").trim();
+          const use = b.querySelector("use");
+          if (use && act === "lock") use.setAttribute("href", src.classList.contains("lock") ? "#i-unlock" : "#i-lock");
+        }
+        b.hidden = false;
+        any = true;
+        b.title = label;
+        b.setAttribute("aria-label", label);
+        const span = b.querySelector("span");
+        if (span) span.textContent = label;
+      });
+      bar.classList.toggle("show", any);
+    };
+    new MutationObserver(sync).observe(panel, { childList: true, subtree: true });
+    bar.addEventListener("click", (event) => {
+      const b = event.target.closest("[data-bar-act]");
+      if (!b || b.hidden) return;
+      if (b.dataset.barAct === "properties") { const p = $("propertiesButton"); if (p) p.click(); return; }
+      const src = panel.querySelector('[data-act="' + b.dataset.barAct + '"]');
+      if (src) src.click();
+    });
+    sync();
+  }
+
+  // Mobile sheet: drag the grabber down to dismiss.
+  const sheet = $("inspector");
+  const grabber = $("sheetGrabber");
+  if (sheet && grabber) {
+    let startY = null;
+    const move = (e) => {
+      if (startY === null) return;
+      const dy = Math.max(0, e.clientY - startY);
+      sheet.style.transform = "translateY(" + dy + "px)";
+    };
+    const finish = (e) => {
+      if (startY === null) return;
+      const dy = Math.max(0, e.clientY - startY);
+      startY = null;
+      sheet.style.transition = "";
+      sheet.style.transform = "";
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", finish);
+      if (dy > 70) {
+        const close = $("closeInspector");
+        if (close) close.click(); else sheet.classList.remove("open");
+      }
+    };
+    grabber.addEventListener("pointerdown", (e) => {
+      if (!sheet.classList.contains("open")) return;
+      e.preventDefault();
+      startY = e.clientY;
+      sheet.style.transition = "none";
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", finish);
+      window.addEventListener("pointercancel", finish);
     });
   }
 

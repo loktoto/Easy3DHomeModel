@@ -20,6 +20,11 @@
   <symbol id="i-table" viewBox="0 0 24 24"><ellipse cx="12" cy="8.5" rx="9" ry="3.5"/><path d="M12 12v8M8 20h8"/></symbol>
   <symbol id="i-washer" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="13" r="4.5"/><path d="M7 6h.01M10 6h.01"/></symbol>
   <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 3 7.5 4.2v8.6L12 20l-7.5-4.2V7.2z"/><path d="m4.5 7.2 7.5 4.2 7.5-4.2M12 11.4V20"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="m6 7 1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/><path d="M10 11v6M14 11v6"/></symbol>
   <symbol id="i-house" viewBox="0 0 24 24"><path d="M4 10.6 12 4l8 6.6V20a1 1 0 0 1-1 1h-5.2v-6.2H10.2V21H5a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></symbol>
@@ -113,10 +118,19 @@
       </div>
       <div class="viewport-controls"><button id="zoomIn" aria-label="放大"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button><button id="zoomOut" aria-label="縮小"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><button id="fitBottom" aria-label="顯示全部"><svg class="ic" aria-hidden="true"><use href="#i-expand"/></svg></button></div>
       <button id="northArrow" class="plan-compass" title="北方方向" aria-label="北方方向" hidden><span id="northDial">↑</span><small id="northLabel">N 0°</small></button><div id="planHud" class="plan-hud" hidden><div id="planLegendBox" class="plan-legend"></div><div id="scaleBar" class="plan-scale"><i id="scaleBarFill"></i><span id="scaleBarText"></span></div></div><div class="view-corner"><span id="scaleLabel">1 格 = 0.5 m</span><span id="selectionHint"></span></div>
+      <div id="selectionBar" class="selection-bar" role="toolbar" aria-label="快速操作">
+        <button type="button" data-bar-act="move"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg><span></span></button>
+        <button type="button" data-bar-act="rotate"><svg class="ic" aria-hidden="true"><use href="#i-rotate"/></svg><span></span></button>
+        <button type="button" data-bar-act="duplicate"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span></span></button>
+        <button type="button" data-bar-act="lock"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span></span></button>
+        <button type="button" data-bar-act="delete" class="bar-danger"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span></span></button>
+        <button type="button" data-bar-act="properties" class="bar-props"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span></span></button>
+      </div>
       <div id="toast" role="status" aria-live="polite"></div>
     </section>
     <button id="inspectorScrim" class="inspector-scrim" type="button" tabindex="-1" aria-hidden="true"></button>
     <aside id="inspector" class="inspector" aria-label="尺寸及物件屬性">
+      <div class="sheet-grabber" id="sheetGrabber" aria-hidden="true"></div>
       <div class="panel-title"><div><div class="eyebrow">DESIGN WORKSPACE</div><h2>屬性及尺寸</h2></div><button id="closeInspector" class="mobile-only panel-close" aria-label="關閉">✕</button></div>
       <div id="inspectorContent"></div>
       <div class="panel-footer">
