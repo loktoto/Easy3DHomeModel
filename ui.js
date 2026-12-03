@@ -173,6 +173,15 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(sync);
   }
 
+  const scrim = $("inspectorScrim");
+  if (scrim) {
+    scrim.addEventListener("click", () => {
+      const close = $("closeInspector");
+      if (close) close.click();
+      else { const panel = $("inspector"); if (panel) panel.classList.remove("open"); }
+    });
+  }
+
   const themeButton = $("themeToggle");
   const themeSelect = $("themeSelect");
   if (themeButton && themeSelect) {

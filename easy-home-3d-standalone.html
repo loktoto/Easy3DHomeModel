@@ -404,6 +404,7 @@ a{color:var(--blue);text-decoration:none}
 /* --------------------------------------------------------------------------
    Inspector
    -------------------------------------------------------------------------- */
+.inspector-scrim{display:none}
 .inspector{
   width:318px;flex:none;display:flex;flex-direction:column;
   background:linear-gradient(180deg,rgba(17,27,43,.9),rgba(9,15,26,.94));
@@ -505,7 +506,7 @@ a{color:var(--blue);text-decoration:none}
   box-shadow:0 40px 120px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06);
 }
 .dialog[open]{animation:dialogIn .24s var(--ease)}
-@keyframes dialogIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes dialogIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .dialog::backdrop{background:rgba(3,6,12,.68);backdrop-filter:blur(10px) saturate(.9);-webkit-backdrop-filter:blur(10px)}
 .dialog-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:4px}
 .dialog-head h2{margin:0;font-size:21px;letter-spacing:-.025em;font-weight:800}
@@ -552,6 +553,7 @@ a{color:var(--blue);text-decoration:none}
   transform:translateY(-2px);box-shadow:0 12px 26px rgba(0,0,0,.28);
 }
 .catalog .f-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;font-size:20px;line-height:1;color:var(--mint);background:rgba(79,227,193,.1);border:1px solid rgba(79,227,193,.16)}
+.catalog .f-icon .ic{width:20px;height:20px}
 .catalog strong{font-size:12.5px;font-weight:700}
 .catalog small{font-size:10.5px;color:var(--muted)}
 
@@ -786,6 +788,8 @@ button.issue:hover{border-color:rgba(255,200,121,.45);background:rgba(255,200,12
   }
   .tool-util{width:100%;padding-top:2px}
   .toolbar .tool{min-height:44px;padding:9px 10px}
+  .tool-scroll [data-tool="select"]{order:-2}
+  .tool-scroll #addFurnitureButton{order:-1}
   .tool-more{right:4px;bottom:8px;top:auto;transform:none;width:36px;height:36px;min-width:36px;min-height:36px}
   .tool-more.at-end{transform:scale(.85)}
   .toolbar .tool span{display:inline}
@@ -808,7 +812,7 @@ button.issue:hover{border-color:rgba(255,200,121,.45);background:rgba(255,200,12
   .inspector.open{visibility:visible;pointer-events:auto}
   .inspector::before{
     content:"";display:block;width:38px;height:4px;border-radius:99px;
-    background:rgba(148,183,224,.3);margin:-8px auto 12px;
+    background:rgba(148,183,224,.3);margin:0 auto 12px;
   }
   .mobile-only{display:inline-block}
   .tool.mobile-only{display:inline-flex}
@@ -826,8 +830,9 @@ button.issue:hover{border-color:rgba(255,200,121,.45);background:rgba(255,200,12
   .viewport-info span{font-size:10px;padding:6px 9px}
   .viewport-info #drawingStats{display:none}
   #modeHint{max-width:min(370px,calc(100% - 25px))}
-  .viewport-controls{right:10px;bottom:48px}
+  .viewport-controls{right:8px;bottom:8px;flex-direction:row}
   .viewport-controls button{min-width:44px;min-height:44px;width:44px;height:44px}
+  .viewport-controls button+button{margin-top:0;margin-left:2px}
   .footer span:nth-child(2){display:none}
   .footer{font-size:10px;padding:4px 10px}
   .view-corner{left:8px;bottom:9px;gap:5px;font-size:10px}
@@ -881,7 +886,7 @@ button.issue:hover{border-color:rgba(255,200,121,.45);background:rgba(255,200,12
 }
 @media(max-width:360px){
   .top .identity h1{font-size:13.5px}
-  .floor-tab{padding:6px 8px;font-size:10px}
+  .floor-tab{padding:6px 8px;font-size:0}
   .start-buttons{grid-template-columns:1fr}
   .start-buttons .ghost:last-child{grid-column:auto}
 }
@@ -1061,13 +1066,133 @@ button.issue:hover{border-color:rgba(255,200,121,.45);background:rgba(255,200,12
 #projectsDialog .dialog-actions{
   display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:16px;
 }
-#projectsDialog .dialog-actions button{min-width:0;min-height:42px;white-space:normal;line-height:1.3;font-size:12px}
+#projectsDialog .dialog-actions button{min-width:0;min-height:46px;white-space:normal;line-height:1.3;font-size:12px}
 @media(max-width:680px){#projectsDialog[open]{grid-template-columns:1fr}}
+
+
+/* --------------------------------------------------------------------------
+   Small screens & phone landscape
+   -------------------------------------------------------------------------- */
+.app{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+
+/* Hint must be able to wrap on narrow canvases. */
+#modeHint{min-width:0;white-space:normal;overflow-wrap:anywhere}
+
+/* Short phones: keep the onboarding card inside the stage. */
+@media(max-height:640px){
+  .start-tip{padding:16px 16px 14px;border-radius:20px;max-height:calc(100% - 12px);overflow-y:auto}
+  .start-icon{width:44px;height:44px;border-radius:14px;margin-bottom:8px}
+  .start-icon svg{width:22px;height:22px}
+  .start-tip h2{font-size:20px;margin-bottom:8px}
+  .start-tip p,.start-steps,.start-tip small{display:none}
+  .start-buttons{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .start-buttons .primary{grid-column:1/-1}
+  .start-buttons .ghost{grid-column:auto;min-height:42px;font-size:10.5px;padding:8px 4px;gap:5px}
+  .start-buttons .ghost .ic{width:14px;height:14px}
+  .stage-wrap:has(.start-tip:not([hidden])) #modeHint{display:none}
+  .stage-wrap:has(.start-tip:not([hidden])) .viewport-controls{visibility:hidden;pointer-events:none}
+}
+
+/* Very narrow phones: shorten view tabs so the floor bar stays intact. */
+@media(max-width:360px){
+  .toolbar .tabs .tab{font-size:0;gap:0;padding:8px 10px}
+  .toolbar .tabs .tab::after{content:attr(data-short);font-size:11px;font-weight:800}
+  .toolbar .tabs .tab .ic{width:14px;height:14px}
+  .tool-util{gap:4px}
+  .tool-util .tool.small{font-size:9.5px;padding:6px 6px}
+  .tool-util .tool.small.icon-only{width:36px;min-width:36px;padding:0}
+  #propertiesButton{width:40px;min-width:40px}
+}
+
+/* Phone landscape: reclaim height, turn the inspector into a bottom sheet. */
+@media(max-height:520px) and (orientation:landscape){
+  .app{min-height:0}
+  .top{height:48px;padding:4px 10px;gap:8px}
+  .identity{min-width:0}
+  .identity .eyebrow{display:none}
+  .identity h1{font-size:16px}
+  .mark{width:32px;height:32px;border-radius:10px}
+  .mark svg{width:18px;height:18px}
+  .project-head{max-width:280px}
+  .project-head input{padding:6px 9px;font-size:12px;min-height:34px}
+  .save-status{display:none}
+  .head-actions .source-link,.head-actions .palette-trigger{display:none}
+  .head-actions .subtle{padding:6px 8px;min-height:36px;font-size:11px}
+  .toolbar{padding:5px 10px;gap:4px}
+  .tab,.tool{min-height:36px;padding:6px 8px}
+  .floor-tab,.floor-act{min-height:32px}
+  .floor-tab{font-size:0;padding:6px 9px}
+  .floor-tab::after{content:attr(data-short);font-size:10px;font-weight:700}
+  .workspace{position:relative;padding:6px;gap:0}
+  .stage-wrap{border-radius:12px}
+  .footer{display:none}
+  .view-corner{display:none}
+  .viewport-info{left:8px;right:8px;top:6px}
+  .viewport-info span{font-size:10px;padding:5px 8px}
+  .viewport-controls{flex-direction:row;right:8px;bottom:8px}
+  .viewport-controls button{width:38px;height:38px;min-width:38px;min-height:38px}
+  .plan-compass{top:48px;right:8px;bottom:auto;width:40px;min-height:46px}
+  .inspector{
+    position:absolute;z-index:20;left:0;right:0;bottom:0;width:100%;
+    max-height:84%;border:1px solid rgba(148,183,224,.28);
+    border-radius:16px 16px 0 0;box-shadow:0 -20px 60px rgba(0,0,0,.55);
+    transform:translateY(110%);transition:transform .24s var(--ease);
+    padding:12px 16px max(12px,env(safe-area-inset-bottom));
+    visibility:hidden;pointer-events:none;overflow-y:auto;
+  }
+  .inspector.open{transform:none;visibility:visible;pointer-events:auto}
+  #inspectorContent{flex:none;min-height:0;overflow:visible}
+  .panel-title{margin-bottom:8px}
+  .panel-footer{margin-top:14px}
+  .mobile-only{display:inline-flex}
+  .panel-close.mobile-only{display:grid}
+  .start-tip{padding:14px 18px;border-radius:18px;max-height:calc(100% - 10px)}
+  .start-tip h2{font-size:19px}
+  .start-icon{width:40px;height:40px;border-radius:13px;margin-bottom:6px}
+  .start-icon svg{width:20px;height:20px}
+  .start-tip small{display:none}
+  .start-buttons .ghost{min-height:38px}
+}
+
+/* Keep the drawing area clear on short phones. */
+@media(max-height:700px){
+  .plan-hud{display:none!important}
+  .plan-compass{display:none!important}
+  #scaleLabel{display:none}
+}
+
+@media(max-width:780px){
+  .inspector-scrim,.inspector-scrim:hover{
+    position:absolute;inset:0;z-index:15;display:none;border:0;padding:0;
+    border-radius:0;background:rgba(3,7,12,.46);
+    backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+  }
+  .workspace:has(.inspector.open) .inspector-scrim{display:block}
+  [data-theme="light"] .inspector-scrim,[data-theme="light"] .inspector-scrim:hover{background:rgba(23,43,42,.26)}
+}
+
+/* The projects dialog has a long action grid; never pin it over the fields. */
+@media(max-width:420px){
+  #projectsDialog .dialog-actions{
+    position:static;background:transparent;box-shadow:none;
+    padding:0;margin-top:16px;bottom:auto;
+  }
+}
 
 </style>
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 18v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6"/><path d="M3 18v2M21 18v2"/><path d="M6 10V6.5A1.5 1.5 0 0 1 7.5 5h9A1.5 1.5 0 0 1 18 6.5V10"/><path d="M3 15h18"/></symbol>
+  <symbol id="i-chair" viewBox="0 0 24 24"><path d="M7 11V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4"/><path d="M5 11h14v5H5z"/><path d="M7 16v3M17 16v3"/></symbol>
+  <symbol id="i-desk" viewBox="0 0 24 24"><path d="M3 9h18"/><path d="M5 9v10M19 9v10"/><path d="M4 5h16v4H4z"/><path d="M8 13h8v3H8z"/></symbol>
+  <symbol id="i-wardrobe" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M12 3v18"/><path d="M9.5 11v2M14.5 11v2"/></symbol>
+  <symbol id="i-shelf" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M4 9h16M4 15h16"/><path d="M8 6h3M8 12h3M8 18h3"/></symbol>
+  <symbol id="i-fridge" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M6 10h12"/><path d="M9 6v2M9 13v3"/></symbol>
+  <symbol id="i-stove" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="9" r="1.4"/><circle cx="15" cy="9" r="1.4"/><circle cx="9" cy="15" r="1.4"/><circle cx="15" cy="15" r="1.4"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><ellipse cx="12" cy="8.5" rx="9" ry="3.5"/><path d="M12 12v8M8 20h8"/></symbol>
+  <symbol id="i-washer" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="13" r="4.5"/><path d="M7 6h.01M10 6h.01"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 3 7.5 4.2v8.6L12 20l-7.5-4.2V7.2z"/><path d="m4.5 7.2 7.5 4.2 7.5-4.2M12 11.4V20"/></symbol>
   <symbol id="i-house" viewBox="0 0 24 24"><path d="M4 10.6 12 4l8 6.6V20a1 1 0 0 1-1 1h-5.2v-6.2H10.2V21H5a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></symbol>
@@ -1119,7 +1244,7 @@ button.issue:hover{border-color:rgba(255,200,121,.45);background:rgba(255,200,12
   </header>
   <nav class="toolbar" aria-label="編輯工具">
     <div class="tool-top">
-      <div class="tabs"><button id="view2d" class="tab active" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-2d"/></svg>2D 平面圖</button><button id="view3d" class="tab" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-3d"/></svg>3D 模型</button></div>
+      <div class="tabs"><button id="view2d" class="tab active" aria-pressed="true" data-short="2D"><svg class="ic" aria-hidden="true"><use href="#i-2d"/></svg>2D 平面圖</button><button id="view3d" class="tab" aria-pressed="false" data-short="3D"><svg class="ic" aria-hidden="true"><use href="#i-3d"/></svg>3D 模型</button></div>
       <div class="floor-bar" aria-label="樓層"><span class="floor-label">樓層</span><div id="floorTabs" class="floor-tabs"></div><button id="addFloor" class="floor-act" title="新增樓層" aria-label="新增樓層">＋</button><button id="removeFloor" class="floor-act" title="刪除頂層" aria-label="刪除頂層">－</button></div>
     </div>
     <div class="tool-rail">
@@ -1163,6 +1288,7 @@ button.issue:hover{border-color:rgba(255,200,121,.45);background:rgba(255,200,12
       <button id="northArrow" class="plan-compass" title="北方方向" aria-label="北方方向" hidden><span id="northDial">↑</span><small id="northLabel">N 0°</small></button><div id="planHud" class="plan-hud" hidden><div id="planLegendBox" class="plan-legend"></div><div id="scaleBar" class="plan-scale"><i id="scaleBarFill"></i><span id="scaleBarText"></span></div></div><div class="view-corner"><span id="scaleLabel">1 格 = 0.5 m</span><span id="selectionHint"></span></div>
       <div id="toast" role="status" aria-live="polite"></div>
     </section>
+    <button id="inspectorScrim" class="inspector-scrim" type="button" tabindex="-1" aria-hidden="true"></button>
     <aside id="inspector" class="inspector" aria-label="尺寸及物件屬性">
       <div class="panel-title"><div><div class="eyebrow">DESIGN WORKSPACE</div><h2>屬性及尺寸</h2></div><button id="closeInspector" class="mobile-only panel-close" aria-label="關閉">✕</button></div>
       <div id="inspectorContent"></div>
@@ -2093,7 +2219,7 @@ function boxOnWall(model,proj,faces,wall,t0,t1,z,h,floor){
 }
 function paint3D(ctx,w,h,model,opts){
  const bounds=G.getBounds(model),project=projectFactory(w,h,bounds,opts),hits=[],faces=[];
- const pad=1.5,minX=bounds.minX-pad,maxX=bounds.maxX+pad,minY=bounds.minY-pad,maxY=bounds.maxY+pad;
+ const pad=.9,minX=bounds.minX-pad,maxX=bounds.maxX+pad,minY=bounds.minY-pad,maxY=bounds.maxY+pad;
  polygon(ctx,[[minX,minY,-.2],[maxX,minY,-.2],[maxX,maxY,-.2],[minX,maxY,-.2]].map(project),C("#0f1d2e","#dbe5db"),C("#2a4358","#829a89"));
  const step=Math.max(bounds.width,bounds.height)>18?2:.5;
  for(let x=Math.floor(minX/step)*step;x<=maxX;x+=step){
@@ -2162,7 +2288,7 @@ function fitOrbit(canvas,model,orbit){
  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return {...orbit};
  const b=G.getBounds(model),floorH=Number(model.floorHeight)||3;
  const top=Math.max(1,((model.floorCount||1)-1)*floorH,...model.walls.map(v=>(Number(v.floor)||0)*floorH+v.height),...model.furniture.map(v=>(Number(v.floor)||0)*floorH+v.h));
- const fitted={...orbit,targetZ:top/2,distance:.34},pad=Math.max(b.width,b.height)>18?2.6:.9;
+ const fitted={...orbit,targetZ:top/2,distance:.24},pad=Math.max(b.width,b.height)>18?2.4:1.0;
  const points=[];for(const x of [b.minX-pad,b.maxX+pad])for(const y of [b.minY-pad,b.maxY+pad])for(const z of [-.25,top])points.push([x,y,z]);
  const margin=Math.min(32,Math.min(w,h)*.09);
  for(let i=0;i<70;i++){const project=projectFactory(w,h,b,{orbit:fitted});if(points.map(project).every(p=>p.valid&&p.x>=margin&&p.x<=w-margin&&p.y>=margin&&p.y<=h-margin))break;fitted.distance*=1.12;}
@@ -3157,9 +3283,10 @@ function bind(){
   const name=e.target.value.trim().slice(0,80)||t("我的平面圖");
   active().name=name;model().name=name;scheduleSave();refresh();
  });
+ const furnitureIcons={sofa:"i-sofa",bed:"i-bed","single-bed":"i-bed",chair:"i-chair",desk:"i-desk",wardrobe:"i-wardrobe",shelf:"i-shelf",fridge:"i-fridge",kitchen:"i-stove",table:"i-table",washer:"i-washer"};
  const cats=$("furnitureCatalog");for(const c of G.catalog){
   const btn=document.createElement("button"),icon=document.createElement("span"),label=document.createElement("strong"),size=document.createElement("small");
-  icon.className="f-icon";icon.textContent=c.icon;label.textContent=c.name;
+  icon.className="f-icon";icon.innerHTML='<svg class="ic" aria-hidden="true"><use href="#'+(furnitureIcons[c.type]||"i-cube")+'"/></svg>';label.textContent=c.name;
   size.textContent=[c.w,c.d,c.h].map(fmt).join(" × ");
   btn.append(icon,label,size);btn.onclick=()=>addFurniture(c.type);cats.append(btn);
  }
@@ -3399,6 +3526,15 @@ bind();fit();refresh();startLocalWriter();
     sync();
     setTimeout(sync, 350);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(sync);
+  }
+
+  const scrim = $("inspectorScrim");
+  if (scrim) {
+    scrim.addEventListener("click", () => {
+      const close = $("closeInspector");
+      if (close) close.click();
+      else { const panel = $("inspector"); if (panel) panel.classList.remove("open"); }
+    });
   }
 
   const themeButton = $("themeToggle");

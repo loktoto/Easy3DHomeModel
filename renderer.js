@@ -183,7 +183,7 @@ function boxOnWall(model,proj,faces,wall,t0,t1,z,h,floor){
 }
 function paint3D(ctx,w,h,model,opts){
  const bounds=G.getBounds(model),project=projectFactory(w,h,bounds,opts),hits=[],faces=[];
- const pad=1.5,minX=bounds.minX-pad,maxX=bounds.maxX+pad,minY=bounds.minY-pad,maxY=bounds.maxY+pad;
+ const pad=.9,minX=bounds.minX-pad,maxX=bounds.maxX+pad,minY=bounds.minY-pad,maxY=bounds.maxY+pad;
  polygon(ctx,[[minX,minY,-.2],[maxX,minY,-.2],[maxX,maxY,-.2],[minX,maxY,-.2]].map(project),C("#0f1d2e","#dbe5db"),C("#2a4358","#829a89"));
  const step=Math.max(bounds.width,bounds.height)>18?2:.5;
  for(let x=Math.floor(minX/step)*step;x<=maxX;x+=step){
@@ -252,7 +252,7 @@ function fitOrbit(canvas,model,orbit){
  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return {...orbit};
  const b=G.getBounds(model),floorH=Number(model.floorHeight)||3;
  const top=Math.max(1,((model.floorCount||1)-1)*floorH,...model.walls.map(v=>(Number(v.floor)||0)*floorH+v.height),...model.furniture.map(v=>(Number(v.floor)||0)*floorH+v.h));
- const fitted={...orbit,targetZ:top/2,distance:.34},pad=Math.max(b.width,b.height)>18?2.6:.9;
+ const fitted={...orbit,targetZ:top/2,distance:.24},pad=Math.max(b.width,b.height)>18?2.4:1.0;
  const points=[];for(const x of [b.minX-pad,b.maxX+pad])for(const y of [b.minY-pad,b.maxY+pad])for(const z of [-.25,top])points.push([x,y,z]);
  const margin=Math.min(32,Math.min(w,h)*.09);
  for(let i=0;i<70;i++){const project=projectFactory(w,h,b,{orbit:fitted});if(points.map(project).every(p=>p.valid&&p.x>=margin&&p.x<=w-margin&&p.y>=margin&&p.y<=h-margin))break;fitted.distance*=1.12;}

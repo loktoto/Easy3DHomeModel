@@ -983,9 +983,10 @@ function bind(){
   const name=e.target.value.trim().slice(0,80)||t("我的平面圖");
   active().name=name;model().name=name;scheduleSave();refresh();
  });
+ const furnitureIcons={sofa:"i-sofa",bed:"i-bed","single-bed":"i-bed",chair:"i-chair",desk:"i-desk",wardrobe:"i-wardrobe",shelf:"i-shelf",fridge:"i-fridge",kitchen:"i-stove",table:"i-table",washer:"i-washer"};
  const cats=$("furnitureCatalog");for(const c of G.catalog){
   const btn=document.createElement("button"),icon=document.createElement("span"),label=document.createElement("strong"),size=document.createElement("small");
-  icon.className="f-icon";icon.textContent=c.icon;label.textContent=c.name;
+  icon.className="f-icon";icon.innerHTML='<svg class="ic" aria-hidden="true"><use href="#'+(furnitureIcons[c.type]||"i-cube")+'"/></svg>';label.textContent=c.name;
   size.textContent=[c.w,c.d,c.h].map(fmt).join(" × ");
   btn.append(icon,label,size);btn.onclick=()=>addFurniture(c.type);cats.append(btn);
  }

@@ -395,6 +395,7 @@ a{color:var(--blue);text-decoration:none}
 /* --------------------------------------------------------------------------
    Inspector
    -------------------------------------------------------------------------- */
+.inspector-scrim{display:none}
 .inspector{
   width:318px;flex:none;display:flex;flex-direction:column;
   background:linear-gradient(180deg,rgba(17,27,43,.9),rgba(9,15,26,.94));
@@ -496,7 +497,7 @@ a{color:var(--blue);text-decoration:none}
   box-shadow:0 40px 120px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06);
 }
 .dialog[open]{animation:dialogIn .24s var(--ease)}
-@keyframes dialogIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes dialogIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .dialog::backdrop{background:rgba(3,6,12,.68);backdrop-filter:blur(10px) saturate(.9);-webkit-backdrop-filter:blur(10px)}
 .dialog-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:4px}
 .dialog-head h2{margin:0;font-size:21px;letter-spacing:-.025em;font-weight:800}
@@ -543,6 +544,7 @@ a{color:var(--blue);text-decoration:none}
   transform:translateY(-2px);box-shadow:0 12px 26px rgba(0,0,0,.28);
 }
 .catalog .f-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;font-size:20px;line-height:1;color:var(--mint);background:rgba(79,227,193,.1);border:1px solid rgba(79,227,193,.16)}
+.catalog .f-icon .ic{width:20px;height:20px}
 .catalog strong{font-size:12.5px;font-weight:700}
 .catalog small{font-size:10.5px;color:var(--muted)}
 
@@ -777,6 +779,8 @@ button.issue:hover{border-color:rgba(255,200,121,.45);background:rgba(255,200,12
   }
   .tool-util{width:100%;padding-top:2px}
   .toolbar .tool{min-height:44px;padding:9px 10px}
+  .tool-scroll [data-tool="select"]{order:-2}
+  .tool-scroll #addFurnitureButton{order:-1}
   .tool-more{right:4px;bottom:8px;top:auto;transform:none;width:36px;height:36px;min-width:36px;min-height:36px}
   .tool-more.at-end{transform:scale(.85)}
   .toolbar .tool span{display:inline}
@@ -799,7 +803,7 @@ button.issue:hover{border-color:rgba(255,200,121,.45);background:rgba(255,200,12
   .inspector.open{visibility:visible;pointer-events:auto}
   .inspector::before{
     content:"";display:block;width:38px;height:4px;border-radius:99px;
-    background:rgba(148,183,224,.3);margin:-8px auto 12px;
+    background:rgba(148,183,224,.3);margin:0 auto 12px;
   }
   .mobile-only{display:inline-block}
   .tool.mobile-only{display:inline-flex}
@@ -817,8 +821,9 @@ button.issue:hover{border-color:rgba(255,200,121,.45);background:rgba(255,200,12
   .viewport-info span{font-size:10px;padding:6px 9px}
   .viewport-info #drawingStats{display:none}
   #modeHint{max-width:min(370px,calc(100% - 25px))}
-  .viewport-controls{right:10px;bottom:48px}
+  .viewport-controls{right:8px;bottom:8px;flex-direction:row}
   .viewport-controls button{min-width:44px;min-height:44px;width:44px;height:44px}
+  .viewport-controls button+button{margin-top:0;margin-left:2px}
   .footer span:nth-child(2){display:none}
   .footer{font-size:10px;padding:4px 10px}
   .view-corner{left:8px;bottom:9px;gap:5px;font-size:10px}
@@ -872,7 +877,7 @@ button.issue:hover{border-color:rgba(255,200,121,.45);background:rgba(255,200,12
 }
 @media(max-width:360px){
   .top .identity h1{font-size:13.5px}
-  .floor-tab{padding:6px 8px;font-size:10px}
+  .floor-tab{padding:6px 8px;font-size:0}
   .start-buttons{grid-template-columns:1fr}
   .start-buttons .ghost:last-child{grid-column:auto}
 }
@@ -1052,5 +1057,115 @@ button.issue:hover{border-color:rgba(255,200,121,.45);background:rgba(255,200,12
 #projectsDialog .dialog-actions{
   display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:16px;
 }
-#projectsDialog .dialog-actions button{min-width:0;min-height:42px;white-space:normal;line-height:1.3;font-size:12px}
+#projectsDialog .dialog-actions button{min-width:0;min-height:46px;white-space:normal;line-height:1.3;font-size:12px}
 @media(max-width:680px){#projectsDialog[open]{grid-template-columns:1fr}}
+
+
+/* --------------------------------------------------------------------------
+   Small screens & phone landscape
+   -------------------------------------------------------------------------- */
+.app{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+
+/* Hint must be able to wrap on narrow canvases. */
+#modeHint{min-width:0;white-space:normal;overflow-wrap:anywhere}
+
+/* Short phones: keep the onboarding card inside the stage. */
+@media(max-height:640px){
+  .start-tip{padding:16px 16px 14px;border-radius:20px;max-height:calc(100% - 12px);overflow-y:auto}
+  .start-icon{width:44px;height:44px;border-radius:14px;margin-bottom:8px}
+  .start-icon svg{width:22px;height:22px}
+  .start-tip h2{font-size:20px;margin-bottom:8px}
+  .start-tip p,.start-steps,.start-tip small{display:none}
+  .start-buttons{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .start-buttons .primary{grid-column:1/-1}
+  .start-buttons .ghost{grid-column:auto;min-height:42px;font-size:10.5px;padding:8px 4px;gap:5px}
+  .start-buttons .ghost .ic{width:14px;height:14px}
+  .stage-wrap:has(.start-tip:not([hidden])) #modeHint{display:none}
+  .stage-wrap:has(.start-tip:not([hidden])) .viewport-controls{visibility:hidden;pointer-events:none}
+}
+
+/* Very narrow phones: shorten view tabs so the floor bar stays intact. */
+@media(max-width:360px){
+  .toolbar .tabs .tab{font-size:0;gap:0;padding:8px 10px}
+  .toolbar .tabs .tab::after{content:attr(data-short);font-size:11px;font-weight:800}
+  .toolbar .tabs .tab .ic{width:14px;height:14px}
+  .tool-util{gap:4px}
+  .tool-util .tool.small{font-size:9.5px;padding:6px 6px}
+  .tool-util .tool.small.icon-only{width:36px;min-width:36px;padding:0}
+  #propertiesButton{width:40px;min-width:40px}
+}
+
+/* Phone landscape: reclaim height, turn the inspector into a bottom sheet. */
+@media(max-height:520px) and (orientation:landscape){
+  .app{min-height:0}
+  .top{height:48px;padding:4px 10px;gap:8px}
+  .identity{min-width:0}
+  .identity .eyebrow{display:none}
+  .identity h1{font-size:16px}
+  .mark{width:32px;height:32px;border-radius:10px}
+  .mark svg{width:18px;height:18px}
+  .project-head{max-width:280px}
+  .project-head input{padding:6px 9px;font-size:12px;min-height:34px}
+  .save-status{display:none}
+  .head-actions .source-link,.head-actions .palette-trigger{display:none}
+  .head-actions .subtle{padding:6px 8px;min-height:36px;font-size:11px}
+  .toolbar{padding:5px 10px;gap:4px}
+  .tab,.tool{min-height:36px;padding:6px 8px}
+  .floor-tab,.floor-act{min-height:32px}
+  .floor-tab{font-size:0;padding:6px 9px}
+  .floor-tab::after{content:attr(data-short);font-size:10px;font-weight:700}
+  .workspace{position:relative;padding:6px;gap:0}
+  .stage-wrap{border-radius:12px}
+  .footer{display:none}
+  .view-corner{display:none}
+  .viewport-info{left:8px;right:8px;top:6px}
+  .viewport-info span{font-size:10px;padding:5px 8px}
+  .viewport-controls{flex-direction:row;right:8px;bottom:8px}
+  .viewport-controls button{width:38px;height:38px;min-width:38px;min-height:38px}
+  .plan-compass{top:48px;right:8px;bottom:auto;width:40px;min-height:46px}
+  .inspector{
+    position:absolute;z-index:20;left:0;right:0;bottom:0;width:100%;
+    max-height:84%;border:1px solid rgba(148,183,224,.28);
+    border-radius:16px 16px 0 0;box-shadow:0 -20px 60px rgba(0,0,0,.55);
+    transform:translateY(110%);transition:transform .24s var(--ease);
+    padding:12px 16px max(12px,env(safe-area-inset-bottom));
+    visibility:hidden;pointer-events:none;overflow-y:auto;
+  }
+  .inspector.open{transform:none;visibility:visible;pointer-events:auto}
+  #inspectorContent{flex:none;min-height:0;overflow:visible}
+  .panel-title{margin-bottom:8px}
+  .panel-footer{margin-top:14px}
+  .mobile-only{display:inline-flex}
+  .panel-close.mobile-only{display:grid}
+  .start-tip{padding:14px 18px;border-radius:18px;max-height:calc(100% - 10px)}
+  .start-tip h2{font-size:19px}
+  .start-icon{width:40px;height:40px;border-radius:13px;margin-bottom:6px}
+  .start-icon svg{width:20px;height:20px}
+  .start-tip small{display:none}
+  .start-buttons .ghost{min-height:38px}
+}
+
+/* Keep the drawing area clear on short phones. */
+@media(max-height:700px){
+  .plan-hud{display:none!important}
+  .plan-compass{display:none!important}
+  #scaleLabel{display:none}
+}
+
+@media(max-width:780px){
+  .inspector-scrim,.inspector-scrim:hover{
+    position:absolute;inset:0;z-index:15;display:none;border:0;padding:0;
+    border-radius:0;background:rgba(3,7,12,.46);
+    backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+  }
+  .workspace:has(.inspector.open) .inspector-scrim{display:block}
+  [data-theme="light"] .inspector-scrim,[data-theme="light"] .inspector-scrim:hover{background:rgba(23,43,42,.26)}
+}
+
+/* The projects dialog has a long action grid; never pin it over the fields. */
+@media(max-width:420px){
+  #projectsDialog .dialog-actions{
+    position:static;background:transparent;box-shadow:none;
+    padding:0;margin-top:16px;bottom:auto;
+  }
+}
