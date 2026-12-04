@@ -4,6 +4,7 @@
 No private Home_3D_Model data, cloud tokens, cookies, or external scripts.
 """
 from pathlib import Path
+import base64
 import html
 import re
 import sys
@@ -15,6 +16,8 @@ OUT = ROOT / "dist" / "easy-home-3d.html"
 OUT.parent.mkdir(parents=True, exist_ok=True)
 
 page = SOURCE.read_text("utf-8")
+art = base64.b64encode((ROOT / "studio.webp").read_bytes()).decode("ascii")
+page = page.replace('src="./studio.webp"', 'src="data:image/webp;base64,' + art + '"')
 css = (ROOT / "style.css").read_text("utf-8")
 scripts = [ (ROOT / f).read_text("utf-8") for f in ["cloud-config.js", "cloud.js", "i18n.js", "core.js", "renderer.js", "app.js", "ui.js"] ]
 assert "</style" not in css.lower()
@@ -26,7 +29,7 @@ page = page.replace("</body>", "<script>\n" + "\n;\n".join(scripts) + "\n</scrip
 assert '<script src="' not in page
 assert '<link rel="stylesheet"' not in page
 assert len(page.encode("utf-8")) < 2_000_000
-OUT.write_text(page, encoding="utf-8")
+OUT.write_bytes(page.encode("utf-8"))
 
 bundle = ROOT / "dist" / "easy-home-3d-convika.zip"
 with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED) as f:

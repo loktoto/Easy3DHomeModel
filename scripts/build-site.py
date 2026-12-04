@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Build a strictly allow-listed public site, with no source tree or credentials."""
 from pathlib import Path
-import shutil, json, os, subprocess
+import shutil, json, os, subprocess, sys
 root=Path(__file__).resolve().parents[1]
 out=root/'dist'/'site'
 if out.exists(): shutil.rmtree(out)
 out.mkdir(parents=True)
-public=['.nojekyll','index.html','style.css','core.js','renderer.js','app.js','ui.js','i18n.js','cloud.js','cloud-config.js','robots.txt','sitemap.xml','welcome/index.html','welcome/landing.css','welcome/zh-hant/index.html','welcome/zh-hans/index.html','welcome/es/index.html','welcome/ja/index.html','welcome/de/index.html','welcome/fr/index.html','welcome/ko/index.html','welcome/pt/index.html']
+public=['.nojekyll','index.html','style.css','studio.webp','core.js','renderer.js','app.js','ui.js','i18n.js','cloud.js','cloud-config.js','robots.txt','sitemap.xml','welcome/index.html','welcome/landing.css','welcome/zh-hant/index.html','welcome/zh-hans/index.html','welcome/es/index.html','welcome/ja/index.html','welcome/de/index.html','welcome/fr/index.html','welcome/ko/index.html','welcome/pt/index.html']
 public.append('welcome/social-card.png')
 for rel in public:
     src=root/rel
@@ -15,9 +15,9 @@ for rel in public:
     dst.parent.mkdir(parents=True,exist_ok=True)
     shutil.copyfile(src,dst)
 # Add share metadata only to the packaged public landing pages.
-subprocess.run(['python3',str(root/'scripts/add-social-metadata.py'),str(out)],check=True)
+subprocess.run([sys.executable,str(root/'scripts/add-social-metadata.py'),str(out)],check=True)
 # Offline bundle must be built from the SAME commit.
-subprocess.run(['python3',str(root/'scripts/build-single.py')],check=True)
+subprocess.run([sys.executable,str(root/'scripts/build-single.py')],check=True)
 shutil.copyfile(root/'dist/easy-home-3d.html',out/'easy-home-3d-standalone.html')
 shutil.copyfile(root/'dist/easy-home-3d-convika.zip',out/'easy-home-3d-convika.zip')
 # Public build ships with cloud intentionally disabled until a hosted project is configured.

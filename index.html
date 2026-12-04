@@ -109,13 +109,18 @@
       <canvas id="stage" tabindex="0" aria-label="可編輯平面圖畫布；使用工具列選擇畫牆、量度、傢俬"></canvas>
       <div class="viewport-info"><span id="modeHint">先畫房間，再加門窗及傢俬。</span><span id="drawingStats">0 幅牆 · 0 件傢俬</span></div>
       <div id="startTip" class="start-tip">
-        <div class="start-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-house"/></svg></div>
-        <h2>開始設計你的屋企</h2>
-        <p>只需在畫布點兩個角，就可以建立第一間房；之後可以自由畫牆、加門窗和擺傢俬。</p>
-        <div class="start-steps" aria-hidden="true"><span><b>1</b>畫房間</span><span><b>2</b>門窗</span><span><b>3</b>3D 模型</span></div>
-        <div class="start-buttons"><button id="startRoom" class="primary"><svg class="ic" aria-hidden="true"><use href="#i-room"/></svg>畫第一間房</button><button id="startWall" class="ghost"><svg class="ic" aria-hidden="true"><use href="#i-wall"/></svg>逐幅畫牆</button><button id="startBuild" class="ghost"><svg class="ic" aria-hidden="true"><use href="#i-wand"/></svg>建屋精靈</button><button id="loadDemo" class="ghost"><svg class="ic" aria-hidden="true"><use href="#i-2d"/></svg>示範圖</button></div>
-        <small>毋須註冊 · 自動儲存在此瀏覽器 · 資料不會上傳</small>
+        <div class="start-layout">
+          <div class="start-copy">
+            <div class="studio-kicker">建立圖則</div>
+            <h2>開始設計你的屋企</h2>
+            <p>Draw two opposite corners, add doors and furniture, then explore your space in 3D.</p>
+            <div class="start-buttons"><button id="startRoom" class="primary"><svg class="ic" aria-hidden="true"><use href="#i-room"/></svg>畫第一間房</button><button id="startWall" class="ghost"><svg class="ic" aria-hidden="true"><use href="#i-wall"/></svg>逐幅畫牆</button><button id="startBuild" class="ghost"><svg class="ic" aria-hidden="true"><use href="#i-wand"/></svg>建屋精靈</button><button id="loadDemo" class="ghost"><svg class="ic" aria-hidden="true"><use href="#i-2d"/></svg>示範圖</button></div>
+            <small>No account needed · Saved in this browser</small>
+          </div>
+          <img class="studio-model" src="./studio.webp" alt="" width="1000" height="1000" draggable="false">
+        </div>
       </div>
+      <button id="cutaway" type="button" aria-pressed="false" hidden><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>Low walls</button>
       <div class="viewport-controls"><button id="zoomIn" aria-label="放大"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button><button id="zoomOut" aria-label="縮小"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><button id="fitBottom" aria-label="顯示全部"><svg class="ic" aria-hidden="true"><use href="#i-expand"/></svg></button></div>
       <button id="northArrow" class="plan-compass" title="北方方向" aria-label="北方方向" hidden><span id="northDial">↑</span><small id="northLabel">N 0°</small></button><div id="planHud" class="plan-hud" hidden><div id="planLegendBox" class="plan-legend"></div><div id="scaleBar" class="plan-scale"><i id="scaleBarFill"></i><span id="scaleBarText"></span></div></div><div class="view-corner"><span id="scaleLabel">1 格 = 0.5 m</span><span id="selectionHint"></span></div>
       <div id="selectionBar" class="selection-bar" role="toolbar" aria-label="快速操作">
@@ -131,7 +136,7 @@
     <button id="inspectorScrim" class="inspector-scrim" type="button" tabindex="-1" aria-hidden="true"></button>
     <aside id="inspector" class="inspector" aria-label="尺寸及物件屬性">
       <div class="sheet-grabber" id="sheetGrabber" aria-hidden="true"></div>
-      <div class="panel-title"><div><div class="eyebrow">DESIGN WORKSPACE</div><h2>屬性及尺寸</h2></div><button id="closeInspector" class="mobile-only panel-close" aria-label="關閉">✕</button></div>
+      <div class="panel-title"><div><div class="eyebrow">DESIGN WORKSPACE</div><h2 id="inspectorTitle">屬性及尺寸</h2></div><button id="closeInspector" class="mobile-only panel-close" aria-label="關閉">✕</button></div>
       <div id="inspectorContent"></div>
       <div class="panel-footer">
         <strong>準確尺寸，由你掌握。</strong>
@@ -139,7 +144,7 @@
       </div>
     </aside>
   </main>
-  <footer class="footer"><span>Easy3DHome · MIT License</span><span>免費開源 · 無需帳號 · 個人資料預設只存在本機</span><a href="https://easy-home-3d-open-source.bballinbrowser-loktoto.workers.dev/welcome/zh-hant/" target="_blank" rel="noopener noreferrer">產品介紹／Languages ↗</a></footer>
+  <footer class="footer"><span>Easy3DHome · MIT License</span><span>免費開源 · 無需帳號 · 個人資料預設只存在本機</span><a href="https://easy3dhome.pages.dev/welcome/zh-hant/" target="_blank" rel="noopener noreferrer">產品介紹／Languages ↗</a></footer>
 </div>
 
 <dialog id="projectsDialog" class="dialog">
