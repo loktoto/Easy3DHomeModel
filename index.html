@@ -30,6 +30,8 @@
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5.1.7c0 1.8-2.6 2.1-2.6 4"/><path d="M12 17.2h.01"/></symbol>
   <symbol id="i-theme" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.6 8.6 0 1 0 20.5 14.2Z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.3M19.2 12h2.3M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></symbol>
+  <symbol id="i-orbit-l" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></symbol>
   <symbol id="i-2d" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.2h17M9.2 9.2V20.5M9.2 14.8h11.3"/></symbol>
   <symbol id="i-3d" viewBox="0 0 24 24"><path d="m12 2.8 8.2 4.6v9.2L12 21.2l-8.2-4.6V7.4z"/><path d="m3.8 7.4 8.2 4.6 8.2-4.6"/><path d="M12 12v9.2"/></symbol>
@@ -98,7 +100,7 @@
       <div class="separator"></div>
       <button id="snapButton" class="tool active small" aria-pressed="true">吸附：開</button>
       <button id="dimsButton" class="tool active small" aria-pressed="true">尺寸：開</button>
-      <button id="undoButton" class="tool small icon-only" title="復原 (Ctrl/⌘+Z)" aria-label="復原"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
+      <button id="undoButton" class="tool small icon-only" title="復原 (Ctrl/⌘+Z)" aria-label="Undo"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
       <button id="redoButton" class="tool small icon-only" title="重做" aria-label="重做"><svg class="ic" aria-hidden="true"><use href="#i-redo"/></svg></button>
       <button id="fitButton" class="tool small icon-only" title="全部置中" aria-label="全部置中"><svg class="ic" aria-hidden="true"><use href="#i-fit"/></svg></button>
       <button id="propertiesButton" class="tool small mobile-only" title="屬性"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>設定</span></button>
@@ -120,10 +122,15 @@
           <img class="studio-model" src="./studio.webp" alt="" width="1000" height="1000" draggable="false">
         </div>
       </div>
-      <button id="cutaway" type="button" aria-pressed="false" hidden><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>Low walls</button>
+      <div id="view3dBar" class="view3d-bar" hidden>
+        <button id="cutaway" type="button" aria-pressed="true" hidden><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>Low walls</button>
+        <button id="orbitLeft" class="view3d-icon" type="button" title="Rotate view left" aria-label="Rotate view left"><svg class="ic" aria-hidden="true"><use href="#i-orbit-l"/></svg></button>
+        <button id="orbitRight" class="view3d-icon" type="button" title="Rotate view right" aria-label="Rotate view right"><svg class="ic" aria-hidden="true"><use href="#i-rotate"/></svg></button>
+        <button id="orbitReset" class="view3d-icon" type="button" title="Reset 3D view" aria-label="Reset 3D view"><svg class="ic" aria-hidden="true"><use href="#i-3d"/></svg></button>
+      </div>
       <div class="viewport-controls"><button id="zoomIn" aria-label="放大"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button><button id="zoomOut" aria-label="縮小"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><button id="fitBottom" aria-label="顯示全部"><svg class="ic" aria-hidden="true"><use href="#i-expand"/></svg></button></div>
       <button id="northArrow" class="plan-compass" title="北方方向" aria-label="北方方向" hidden><span id="northDial">↑</span><small id="northLabel">N 0°</small></button><div id="planHud" class="plan-hud" hidden><div id="planLegendBox" class="plan-legend"></div><div id="scaleBar" class="plan-scale"><i id="scaleBarFill"></i><span id="scaleBarText"></span></div></div><div class="view-corner"><span id="scaleLabel">1 格 = 0.5 m</span><span id="selectionHint"></span></div>
-      <div id="selectionBar" class="selection-bar" role="toolbar" aria-label="快速操作">
+      <div id="selectionBar" class="selection-bar" role="toolbar" aria-label="Quick actions">
         <button type="button" data-bar-act="move"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg><span></span></button>
         <button type="button" data-bar-act="rotate"><svg class="ic" aria-hidden="true"><use href="#i-rotate"/></svg><span></span></button>
         <button type="button" data-bar-act="duplicate"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span></span></button>
@@ -216,7 +223,7 @@
 <h3>門窗表</h3><div id="openingSchedule" class="plan-schedule"></div>
 <div class="dialog-actions"><button class="primary" data-close="planStatsDialog">知道了</button></div></dialog>
 <dialog id="commandPalette" class="dialog" aria-label="⌘K">
-  <div class="palette-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="paletteInput" type="text" placeholder="⌘K" autocomplete="off" spellcheck="false" aria-label="⌘K" aria-controls="paletteList"></div>
+  <div class="palette-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="paletteInput" role="combobox" aria-autocomplete="list" aria-expanded="true" type="text" placeholder="⌘K" autocomplete="off" spellcheck="false" aria-label="⌘K" aria-controls="paletteList"></div>
   <div id="paletteList" class="palette-list" role="listbox" aria-label="⌘K"></div>
   <div class="palette-foot"><span>↑ ↓</span><span>↵</span><span>esc</span></div>
 </dialog>

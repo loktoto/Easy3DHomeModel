@@ -9,6 +9,12 @@
   if (!palette || !input || !list) return;
   if (window.EasyHomeI18n) input.placeholder = window.EasyHomeI18n.t("搜尋指令…");
 
+  const mac = /Mac|iPhone|iPad|iPod/.test(navigator.platform || "");
+  const SHORTCUTS = {
+    view2d: "2", view3d: "3", fitButton: "F", snapButton: "G",
+    undoButton: mac ? "⌘Z" : "Ctrl Z", redoButton: mac ? "⇧⌘Z" : "Ctrl Y",
+    cutaway: "C", select: "V", room: "B", wall: "W", measure: "M", pan: "H"
+  };
   const ICONS = {
     view2d: "i-2d",
     view3d: "i-3d",
@@ -23,12 +29,17 @@
     snapButton: "i-magnet",
     dimsButton: "i-ruler",
     helpButton: "i-help",
+    templatesButton:"i-2d", traceButton:"i-wall", planStatsButton:"i-ruler",
+    exportPngButton:"i-download", pdfButton:"i-download", versionsButton:"i-layers",
+    shoppingButton:"i-sofa", budgetButton:"i-layers", cutaway:"i-layers",
     themeToggle: "i-theme"
   };
   const ORDER = [
     "view2d", "view3d", "addFurnitureButton", "buildButton", "checkButton",
     "projectsButton", "exportButton", "fitButton", "undoButton", "redoButton",
-    "snapButton", "dimsButton", "helpButton", "themeToggle"
+    "snapButton", "dimsButton", "templatesButton", "traceButton", "planStatsButton",
+    "exportPngButton", "pdfButton", "versionsButton", "shoppingButton", "budgetButton",
+    "cutaway", "helpButton", "themeToggle"
   ];
 
   function labelOf(el) {
@@ -51,9 +62,13 @@
   function build() {
     items = ORDER.map((id) => {
       const el = $(id);
-      if (!el) return null;
+      if (!el || el.hidden) return null;
       return { id, el, label: labelOf(el), icon: iconOf(el, id), disabled: !!el.disabled };
     }).filter((item) => item && item.label && !item.disabled);
+    for(const el of document.querySelectorAll(".tool-scroll [data-tool]")){
+      const id=el.dataset.tool;
+      items.push({id,el,label:labelOf(el),icon:iconOf(el,id)});
+    }
   }
 
   function render() {
@@ -61,6 +76,8 @@
     const visible = items.filter((item) => !query || item.label.toLocaleLowerCase().includes(query));
     if (selected >= visible.length) selected = Math.max(0, visible.length - 1);
     list.replaceChildren();
+    list.dataset.count=String(visible.length);
+    input.removeAttribute("aria-activedescendant");
     if (!visible.length) {
       const empty = document.createElement("p");
       empty.className = "palette-empty";
@@ -75,6 +92,9 @@
       button.setAttribute("role", "option");
       button.setAttribute("aria-selected", String(index === selected));
       button.dataset.paletteId = item.id;
+      button.id="command-"+item.id;
+      button.tabIndex=-1;
+      if(index===selected)input.setAttribute("aria-activedescendant",button.id);
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("class", "ic");
       svg.setAttribute("aria-hidden", "true");
@@ -84,10 +104,15 @@
       const span = document.createElement("span");
       span.textContent = item.label;
       button.append(svg, span);
+      if (SHORTCUTS[item.id]) {
+        const kbd = document.createElement("kbd");
+        kbd.textContent = SHORTCUTS[item.id];
+        button.append(kbd);
+      }
       button.addEventListener("click", () => run(item));
       list.append(button);
     });
-    list.dataset.count = String(visible.length);
+    list.scrollTop=0;
   }
 
   function run(item) {
@@ -114,14 +139,17 @@
     const count = Number(list.dataset.count || 0);
     if (!count) return;
     selected = (selected + step + count) % count;
-    render();
-    const active = list.querySelector('[aria-selected="true"]');
-    if (active) active.scrollIntoView({ block: "nearest" });
+    list.querySelector('[aria-selected="true"]')?.setAttribute("aria-selected","false");
+    const active=list.children[selected];
+    active.setAttribute("aria-selected","true");
+    input.setAttribute("aria-activedescendant",active.id);
+    active.scrollIntoView({block:"nearest"});
   }
 
   input.addEventListener("input", () => { selected = 0; render(); });
   input.addEventListener("keydown", (event) => {
     event.stopPropagation();
+    if(event.isComposing)return;
     if (event.key === "ArrowDown") { event.preventDefault(); move(1); }
     else if (event.key === "ArrowUp") { event.preventDefault(); move(-1); }
     else if (event.key === "Enter") {
@@ -139,11 +167,16 @@
 
   const trigger = $("paletteButton");
   if (trigger) trigger.addEventListener("click", open);
-  const mac = /Mac|iPhone|iPad|iPod/.test(navigator.platform || "");
   const keyHint = mac ? "⌘K" : "Ctrl K";
   const hint = trigger && trigger.querySelector("kbd");
   if (hint) hint.textContent = keyHint;
-  if (trigger) { trigger.title = keyHint; trigger.setAttribute("aria-label", keyHint); }
+  const searchName=input.placeholder;
+  for(const el of [input,list,palette])el.setAttribute("aria-label",searchName);
+  if (trigger) {
+    trigger.title=searchName+" ("+keyHint+")";
+    trigger.setAttribute("aria-label",trigger.title);
+    trigger.setAttribute("aria-keyshortcuts",mac?"Meta+K":"Control+K");
+  }
 
   document.addEventListener("keydown", (event) => {
     if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === "k") {
@@ -164,10 +197,14 @@
       more.classList.toggle("at-end", !overflow || rail.scrollLeft >= max - 4);
     };
     more.addEventListener("click", () => {
-      rail.scrollBy({ left: Math.max(180, rail.clientWidth * 0.7), behavior: "smooth" });
+      rail.scrollTo({
+        left:more.classList.contains("at-end")?0:rail.scrollLeft+Math.max(140,rail.clientWidth*.8),
+        behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"
+      });
     });
     rail.addEventListener("scroll", sync, { passive: true });
     window.addEventListener("resize", sync);
+    if(window.ResizeObserver)new ResizeObserver(sync).observe(rail);
     sync();
     setTimeout(sync, 350);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(sync);
@@ -209,7 +246,7 @@
         } else {
           const src = panel.querySelector('[data-act="' + act + '"]');
           if (!src) { b.hidden = true; return; }
-          label = (src.textContent || "").trim();
+          label = (src.textContent || "").trim().replace(/^(?:[✥⟳]|🔒|🔓)\s*/u, "");
           const use = b.querySelector("use");
           if (use && act === "lock") use.setAttribute("href", src.classList.contains("lock") ? "#i-unlock" : "#i-lock");
         }
@@ -271,6 +308,12 @@
   const themeButton = $("themeToggle");
   const themeSelect = $("themeSelect");
   if (themeButton && themeSelect) {
+    const syncThemeIcon = () => {
+      const use = themeButton.querySelector("use");
+      if (use) use.setAttribute("href", document.documentElement.dataset.theme === "light" ? "#i-theme" : "#i-sun");
+    };
+    syncThemeIcon();
+    new MutationObserver(syncThemeIcon).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     themeButton.addEventListener("click", () => {
       const current = document.documentElement.dataset.theme === "light" ? "light" : "dark";
       themeSelect.value = current === "light" ? "dark" : "light";
