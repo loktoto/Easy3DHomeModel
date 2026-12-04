@@ -160,3 +160,9 @@ test("imageLooksComplete rejects truncated and CRC-damaged trace files",()=>{
  assert.equal(G.imageLooksComplete(webp,"image/webp"),true);
  assert.equal(G.imageLooksComplete(webp.subarray(0,webp.length-2),"image/webp"),false);
 });
+
+test("the starter layout has no furniture collisions or door swing warnings",()=>{
+ const demo=G.demo();
+ assert.deepEqual(G.validate(demo),[]);
+ assert.deepEqual(G.doorSwingWarnings(demo),[]);
+});

@@ -25,3 +25,12 @@ test('Worker preserves actual PNG social card bytes and image MIME',async()=>{
  assert.deepEqual(Buffer.from(await response.arrayBuffer()),image);
  const head=await worker.fetch(new Request(url,{method:'HEAD'}));assert.equal(head.status,200);assert.equal((await head.arrayBuffer()).byteLength,0);
 });
+
+test('Worker returns the exact studio illustration as WebP',async()=>{
+ const image=await readFile(new URL('../studio.webp',import.meta.url));
+ const source=makeWorkerSource({'/studio.webp':['image/webp',image.toString('base64')]},'a'.repeat(40));
+ const worker=(await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'))).default;
+ const response=await worker.fetch(new Request('https://example.com/studio.webp'));
+ assert.equal(response.headers.get('Content-Type'),'image/webp');
+ assert.deepEqual(Buffer.from(await response.arrayBuffer()),image);
+});

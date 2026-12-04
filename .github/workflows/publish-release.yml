@@ -106,7 +106,7 @@ jobs:
           done
       - name: Check syntax and unit tests
         run: |
-          for file in app.js core.js renderer.js i18n.js; do node --check "$file"; done
+          for file in app.js ui.js core.js renderer.js i18n.js; do node --check "$file"; done
           npm run test:unit
           node --test tests/worker-release.test.mjs
       - run: npm install --no-audit --no-fund

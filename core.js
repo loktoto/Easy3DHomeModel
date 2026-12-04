@@ -116,7 +116,7 @@ function demo(name){
   {id:uid(),wallId:m.walls[4].id,type:"door",offset:1.1,width:0.78,height:2.1,sill:0}
  ];
  const furniture=(type,x,y,rot=0)=>{const c=catalog.find(v=>v.type===type);return {id:uid(),type:c.type,name:c.name,x,y,w:c.w,d:c.d,h:c.h,rotation:rot,locked:false,color:c.color};};
- m.furniture=[furniture("sofa",4.3,3.7),furniture("table",4.3,1.4),furniture("bed",1.1,1.2),furniture("wardrobe",0.35,3.55)];
+ m.furniture=[furniture("sofa",4.3,3.7),furniture("table",4.4,1.65),furniture("bed",1.1,1.2),furniture("wardrobe",1.1,4.07)];
  return m;
 }
 function home(opts){
