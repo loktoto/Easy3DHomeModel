@@ -789,6 +789,8 @@ button.issue:hover{border-color:rgba(255,200,121,.45);background:rgba(255,200,12
   .head-actions .subtle{width:44px;justify-content:center;padding:0}
   .head-actions .subtle .ic{width:17px;height:17px}
   .project-head input{letter-spacing:-.02em}
+  .project-item{flex-direction:column;align-items:stretch}
+  .project-item .buttons{justify-content:flex-start}
 }
 @media(max-width:420px){
   .top{height:62px;gap:6px;padding-left:8px;padding-right:8px}

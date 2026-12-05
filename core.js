@@ -21,6 +21,24 @@ const catalog=[
 const num=(n,def=0)=>typeof n==="number"&&Number.isFinite(n)?n:def;
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 const round=(n,p=2)=>Math.round(n*Math.pow(10,p))/Math.pow(10,p);
+const clipText=(value,max=80)=>{
+ const str=String(value??"");
+ if(str.length<=max)return str;
+ if(typeof Intl!=="undefined"&&Intl.Segmenter){
+  let out="";
+  for(const {segment} of new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(str)){
+   if(out.length+segment.length>max){
+    if(!out){for(const cp of segment){if(out.length+cp.length>max)break;out+=cp;}}
+    break;
+   }
+   out+=segment;
+  }
+  return out;
+ }
+ let out="";
+ for(const cp of str){if(out.length+cp.length>max)break;out+=cp;}
+ return out;
+};
 const uid=()=>typeof crypto!=="undefined"&&crypto.randomUUID?crypto.randomUUID():"id-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
 const point=(x,y)=>({x:num(x),y:num(y)});
 const length=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
@@ -122,7 +140,7 @@ function demo(name){
 function home(opts){
  const o=opts||{},W=clamp(num(o.width,8),4,24),D=clamp(num(o.depth,6),4,24);
  const bedrooms=clamp(Math.round(num(o.bedrooms,2)),1,3);
- const safeName=s=>typeof s==="string"?s.slice(0,80):t("我的新居");
+ const safeName=s=>typeof s==="string"?clipText(s,80):t("我的新居");
  const m=empty(safeName(o.name));
  const splitY=round(D*.58,2),kitchenX=round(W*.32,2),bathX=round(W*.52,2);
  const putWall=(a,b)=>{const w=wall(a,b,{height:m.wallHeight,thickness:m.wallThickness});m.walls.push(w);return w;};
@@ -178,7 +196,7 @@ function home(opts){
 function house(opts){
  const o=opts||{},W=clamp(num(o.width,10),4,24),D=clamp(num(o.depth,7),4,24);
  const floorHeight=clamp(num(o.floorHeight,3),2.4,4);
- const safeName=typeof o.name==="string"?o.name.slice(0,80):t("我的兩層屋");
+ const safeName=typeof o.name==="string"?clipText(o.name,80):t("我的兩層屋");
  const ground=home({...o,name:safeName,bedrooms:clamp(Math.round(num(o.groundBedrooms,1)),1,2)});
  const upper=home({...o,name:safeName,bedrooms:clamp(Math.round(num(o.bedrooms,3)),1,3)});
  const m=empty(safeName);
@@ -227,6 +245,18 @@ function validate(model){
  }
  for(let i=0;i<furniture.length;i++)for(let j=i+1;j<furniture.length;j++)
   if(floorOf(furniture[i])===floorOf(furniture[j])&&furnitureOverlap(furniture[i],furniture[j]))add("warning","furniture-overlap","「"+furniture[i].name+t("」與「")+furniture[j].name+t("」在平面上重疊。"),[furniture[i].id,furniture[j].id]);
+ const wallBounds=new Map();
+ for(const w of walls){
+  const fl=floorOf(w),b=wallBounds.get(fl)||{minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity};
+  b.minX=Math.min(b.minX,w.a.x,w.b.x);b.maxX=Math.max(b.maxX,w.a.x,w.b.x);
+  b.minY=Math.min(b.minY,w.a.y,w.b.y);b.maxY=Math.max(b.maxY,w.a.y,w.b.y);
+  wallBounds.set(fl,b);
+ }
+ for(const f of furniture){
+  const b=wallBounds.get(floorOf(f));
+  if(b&&(f.x<b.minX-1e-6||f.x>b.maxX+1e-6||f.y<b.minY-1e-6||f.y>b.maxY+1e-6))
+   add("warning","furniture-outside",t("Furniture is outside the floor plan.")+" ("+f.name+")",[f.id]);
+ }
  for(const f of furniture)for(const w of walls)
   if(floorOf(f)===floorOf(w)&&furnitureIntersectsWall(f,w)){add("warning","furniture-wall","「"+f.name+t("」與牆身重疊。"),[f.id,w.id]);break;}
  return issues;
@@ -237,7 +267,7 @@ function sanitize(raw){
  if(Object.entries(OBJECT_LIMITS).some(([key,max])=>raw[key].length>max))throw new Error(t("物件數量超出限制"));
  const safePos=(v)=>clamp(num(v),-1000,1000);
  const safePoint=p=>point(safePos(p&&p.x),safePos(p&&p.y));
- const safeName=(s,fallback)=>typeof s==="string"?s.slice(0,80):fallback;
+ const safeName=(s,fallback)=>typeof s==="string"?clipText(s,80):fallback;
  const m=empty(safeName(raw.name,t("匯入平面圖")));
  m.wallHeight=clamp(num(raw.wallHeight,2.7),1.7,6);
  m.wallThickness=clamp(num(raw.wallThickness,.13),.05,.8);
@@ -420,7 +450,7 @@ function importCorrections(raw,clean){
  // Every field written by the exporter is required on import. Previously a
  // missing field was silently replaced by a default (locked -> false, floor
  // 1 -> 0, wall height 3.5 -> 2.7, and so on). `openings.floor` is derived from
- // its wall and is therefore the only lossless omission.
+ // its wall (and single-floor plans have only floor 0) and is therefore lossless.
  const required={
   walls:["id","a","b","height","thickness","floor"],
   furniture:["id","type","name","x","y","w","d","h","rotation","locked","color","floor"],
@@ -433,7 +463,10 @@ function importCorrections(raw,clean){
   const rows=Array.isArray(raw?.[key])?raw[key]:[];
   rows.forEach((item,i)=>{
    if(!item||typeof item!=="object")return;
-   for(const field of fields)if(!Object.prototype.hasOwnProperty.call(item,field))changed(key+"["+i+"]."+field,MISSING,clean?.[key]?.[i]?.[field]);
+   for(const field of fields){
+    if(field==="floor"&&clean.floorCount===1)continue;
+    if(!Object.prototype.hasOwnProperty.call(item,field))changed(key+"["+i+"]."+field,MISSING,clean?.[key]?.[i]?.[field]);
+   }
   });
  }
  for(const key of ["walls","measurements"]){
@@ -449,7 +482,7 @@ function importCorrections(raw,clean){
  // silently places furniture outside the house. Values inside 0–1000 but far
  // beyond the wall footprint (e.g. x=500 on an 11 m plan) also make the item
  // disappear after fit(), so validate against the house bounds plus a margin.
- const outside=v=>{const n=Number(v);return Number.isFinite(n)&&(n<0||n>1000);};
+ const outside=(v,minAllowed=0)=>{const n=Number(v);return Number.isFinite(n)&&(n<minAllowed||n>1000);};
  const wallBounds=new Map(),margin=5;
  for(const w of clean.walls||[]){
   const floor=clamp(Math.round(num(w.floor,0)),0,Math.max(0,clean.floorCount-1));
@@ -464,9 +497,10 @@ function importCorrections(raw,clean){
   const floor=clamp(Math.round(num(rawFloor,0)),0,Math.max(0,clean.floorCount-1));
   const b=wallBounds.get(floor);
   for(const axis of ["x","y"]){
-   const v=item[axis];
-   if(outside(v))changed("furniture["+i+"]."+axis,v,"(outside plan area)");
-   else if(b&&Number.isFinite(Number(v))&&(Number(v)<b.minX-margin||Number(v)>b.maxX+margin))changed("furniture["+i+"]."+axis,v,"(outside house bounds)");
+   const v=item[axis],lo=axis==="x"?b?.minX:b?.minY,hi=axis==="x"?b?.maxX:b?.maxY;
+   const minAllowed=!b||lo<0?-1000:0;
+   if(outside(v,minAllowed))changed("furniture["+i+"]."+axis,v,"(outside plan area)");
+   else if(b&&Number.isFinite(Number(v))&&(Number(v)<lo-margin||Number(v)>hi+margin))changed("furniture["+i+"]."+axis,v,"(outside house bounds)");
   }
  });
  function walk(a,b,path){
@@ -510,7 +544,7 @@ function shoppingSummary(model){
  return {currency:store.currency,rows,total:rows.reduce((n,r)=>n+(r.total??0),0),unpriced:rows.reduce((n,r)=>n+(r.price===null?r.count:0),0)};
 }
 function csvCell(v){let s=String(v??"");if(/^[\s]*[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
-function cleanBudget(raw){return {rows:Array.isArray(raw?.rows)?raw.rows.slice(0,100).map(row=>({id:String(row.id||uid()).slice(0,100),name:String(row.name||"").slice(0,80),qty:clamp(num(row.qty,1),0,100000),cost:row.cost===null||row.cost===undefined?null:clamp(Math.round(num(row.cost)),0,1000000000)})):[],contingency:clamp(num(raw?.contingency,0),0,100)};}
+function cleanBudget(raw){return {rows:Array.isArray(raw?.rows)?raw.rows.slice(0,100).map(row=>({id:String(row.id||uid()).slice(0,100),name:clipText(row.name||"",80),qty:clamp(num(row.qty,1),0,100000),cost:row.cost===null||row.cost===undefined?null:clamp(Math.round(num(row.cost)),0,1000000000)})):[],contingency:clamp(num(raw?.contingency,0),0,100)};}
 function budgetSummary(m){const b=cleanBudget(m.budget),s=shoppingSummary(m),rows=b.rows.map(r=>({...r,total:r.cost===null?null:Math.round(r.qty*r.cost)})),work=rows.reduce((sum,r)=>sum+(r.total??0),0),subtotal=work+s.total,contingency=Math.round(subtotal*b.contingency/100);return {currency:s.currency,rows,work,furniture:s.total,unpriced:s.unpriced+rows.filter(r=>r.cost===null).length,subtotal,contingency,total:subtotal+contingency,rate:b.contingency};}
 // Browser image decoding can silently accept a truncated PNG/JPEG/WebP and
 // paint a blank or half image. Validate the container before decode so a
@@ -552,9 +586,9 @@ function imageLooksComplete(bytes,mime){
  return false;
 }
 function cleanTraces(raw,floors=5){const list=[];for(const v of Array.isArray(raw)?raw.slice(0,5):[]){if(!v||!Number.isInteger(v.floor)||v.floor<0||v.floor>=floors||list.some(x=>x.floor===v.floor)||typeof v.data!=="string"||v.data.length>450000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v.data)||!(v.w>0&&v.w<=1000&&v.h>0&&v.h<=1000))continue;list.push({floor:v.floor,data:v.data,w:num(v.w),h:num(v.h),x:clamp(num(v.x),-1000,1000),y:clamp(num(v.y),-1000,1000),opacity:clamp(num(v.opacity,.4),.05,1)});}return list;}
-function cleanClient(raw){return {client:String(raw?.client||"").slice(0,100),reference:String(raw?.reference||"").slice(0,80),status:["draft","active","completed","archived"].includes(raw?.status)?raw.status:"draft",notes:String(raw?.notes||"").slice(0,1000)};}
-function cleanBrand(raw){return {company:String(raw?.company||"").slice(0,80),title:String(raw?.title||"").slice(0,80),color:/^#[0-9a-f]{6}$/i.test(raw?.color||"")?raw.color:"#11685a",logo:typeof raw?.logo==="string"&&raw.logo.length<=160000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(raw.logo)?raw.logo:""};}
-const api={OBJECT_LIMITS,cleanPlanMeta,niceScale,planSymbols,planAreas,doorSwingGeometry,doorSwingWarnings,imageLooksComplete,cleanBrand,cleanClient,cleanTraces,cleanBudget,budgetSummary,currencies,shoppingKey,cleanShopping,shoppingSummary,csvCell,furnitureGap,clearanceWarnings,units,unitValue,parseUnit,formatLength,formatArea,SCHEMA,VERSION,catalog,clamp,round,uid,point,length,midpoint,lerp,distancePointSegment,segmentsIntersect,segmentDistance,openingFits,furnitureCorners,furnitureClearances,furnitureOverlap,inPoly,empty,wall,demo,home,house,validate,sanitize,getBounds,fileExport,fileImport};
+function cleanClient(raw){return {client:clipText(raw?.client||"",100),reference:clipText(raw?.reference||"",80),status:["draft","active","completed","archived"].includes(raw?.status)?raw.status:"draft",notes:clipText(raw?.notes||"",1000)};}
+function cleanBrand(raw){return {company:clipText(raw?.company||"",80),title:clipText(raw?.title||"",80),color:/^#[0-9a-f]{6}$/i.test(raw?.color||"")?raw.color:"#11685a",logo:typeof raw?.logo==="string"&&raw.logo.length<=160000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(raw.logo)?raw.logo:""};}
+const api={OBJECT_LIMITS,cleanPlanMeta,niceScale,planSymbols,planAreas,doorSwingGeometry,doorSwingWarnings,imageLooksComplete,cleanBrand,cleanClient,cleanTraces,cleanBudget,budgetSummary,currencies,shoppingKey,cleanShopping,shoppingSummary,csvCell,furnitureGap,clearanceWarnings,units,unitValue,parseUnit,formatLength,formatArea,SCHEMA,VERSION,catalog,clamp,round,clipText,uid,point,length,midpoint,lerp,distancePointSegment,segmentsIntersect,segmentDistance,openingFits,furnitureCorners,furnitureClearances,furnitureOverlap,inPoly,empty,wall,demo,home,house,validate,sanitize,getBounds,fileExport,fileImport};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
 root.EasyHomeCore=api;
 })(typeof window!=="undefined"?window:globalThis);
