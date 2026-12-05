@@ -4,7 +4,7 @@
 
 ## Open the planner
 
-Try the [official online planner](https://easy3dhome.pages.dev/). On a computer you can instead [download the ZIP](https://github.com/loktoto/Easy3DHomeModel/releases/latest/download/Easy3DHome-offline.zip), extract it and open `index.html`. Do not open the HTML directly inside the ZIP or move it away from the accompanying files. No GitHub account or terminal is required.
+Try the [official online planner](https://easy3dhome.pages.dev/). On a computer you can instead [download the ZIP](https://github.com/loktoto/Easy3DHomeModel/releases/latest/download/Easy3DHome-offline.zip), extract it and open `index.html`. Do not open the HTML directly inside the ZIP or move it away from the accompanying files. The online editor requires no account. Access to this private GitHub repository is required to download release files; once extracted, the editor needs neither an account nor a terminal.
 
 ## Your first design
 
@@ -15,6 +15,16 @@ Try the [official online planner](https://easy3dhome.pages.dev/). On a computer 
 5. Choose **Furniture**, select an item and drag it into place. Select it again to change width, depth, height, angle or position; lock it to prevent accidental moves.
 6. Use **Measure** to check a distance and **Check** for basic geometry warnings. Select **3D model** to inspect the result.
 7. Use **Export JSON** to save a backup. In **Projects**, create or switch projects and import a saved JSON file.
+
+## Try it: make a small living room
+
+Use a blank project and metres. This is a fictional example; it does not need a real floor plan or an account.
+
+1. Draw a rectangle with **Draw room**. Select a horizontal and vertical wall in turn and set the lengths to **4.00 m** and **3.00 m**. Use **Measure** to check the drawing; wall thickness can affect the interior measurement.
+2. Add a door on one wall and a sofa along a different wall. Select the sofa to set its width to **1.80 m**, then switch to **3D model**. Check that the opening and sofa are on the expected sides.
+3. Use **Export JSON**. Open a separate blank project and import that file from **Projects**; save a backup first and do not overwrite a real project. Refresh, then verify the room, door and sofa still appear in both 2D and 3D.
+
+A screenshot is useful for comparison, but JSON is the editable backup. [Check the online build revision](https://easy3dhome.pages.dev/version.json) when reporting a difference.
 
 ## Multiple floors and controls
 
@@ -42,7 +52,7 @@ Never rely on area estimates, collision checks or PDF scale as a certified surve
 
 ## Troubleshooting and FAQ
 
-**Do I need GitHub?** No. A GitHub account is only needed to post feedback or contribute.
+**Do I need GitHub?** Not for the online editor. Repository access is required for the GitHub ZIP, issues and contributions.
 
 **The web demo does not load.** Try the extracted ZIP on a computer. Online deployment status is tracked in [#30](https://github.com/loktoto/Easy3DHomeModel/issues/30).
 
