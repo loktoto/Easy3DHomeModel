@@ -6,7 +6,7 @@ This map describes the repository at commit `5560777` (27 November 2026). It hel
 
 ## I just want to use Easy3DHome
 
-Open [the project homepage](../README.md). To use a local copy, [download ZIP](https://github.com/loktoto/Easy3DHomeModel/archive/refs/heads/main.zip), extract the entire folder and open `index.html`. No Node.js, terminal or GitHub account needed. Keep the accompanying files in place.
+Open [the project homepage](../README.md). To use a local copy, [download ZIP](https://github.com/loktoto/Easy3DHomeModel/archive/refs/heads/main.zip), extract the entire folder and open `index.html`. Repository access is required to download from GitHub. After downloading, no Node.js, terminal or account is needed to open the editor. Keep the accompanying files in place.
 
 ## Repository map
 
