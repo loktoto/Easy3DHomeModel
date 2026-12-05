@@ -35,3 +35,30 @@ test('strict import rejects furniture far outside the house footprint',()=>{
  raw.project.furniture[0].x=5;
  assert.doesNotThrow(()=>G.fileImport(JSON.stringify(raw),{rejectCorrections:true}));
 });
+test('strict import validates y-axis against y wall bounds so tall narrow wizard plans round-trip (#130)',()=>{
+ const tall=G.home({width:6,depth:20,bedrooms:2});
+ assert.doesNotThrow(()=>G.fileImport(G.fileExport(tall),{rejectCorrections:true}));
+ const wide=JSON.parse(G.fileExport(G.home({width:19,depth:11,bedrooms:2})));
+ wide.project.furniture[0].y=20;
+ assert.throws(()=>G.fileImport(JSON.stringify(wide),{rejectCorrections:true}),/furniture\[0\]\.y.*outside house bounds/);
+});
+test('strict import accepts legacy one-floor plans omitting floor while still rejecting multi-floor plans (#125)',()=>{
+ const legacy=JSON.parse(G.fileExport(G.demo())).project;
+ for(const key of ['walls','furniture','measurements'])for(const item of legacy[key])delete item.floor;
+ const imported=G.fileImport(JSON.stringify(legacy),{rejectCorrections:true});
+ assert.equal(imported.floorCount,1);
+ assert.ok(imported.walls.every(w=>w.floor===0));
+ assert.ok(imported.furniture.every(f=>f.floor===0));
+ const twoFloor=JSON.parse(G.fileExport(G.house({width:10,depth:7,bedrooms:2}))).project;
+ delete twoFloor.walls[0].floor;
+ assert.throws(()=>G.fileImport(JSON.stringify(twoFloor),{rejectCorrections:true}),/walls\[0\]\.floor: \(missing\)/);
+});
+test('strict import allows hand-drawn rooms with negative wall coordinates while rejecting out-of-plan furniture (#129)',()=>{
+ const m=G.empty('Centered room');
+ m.walls=[G.wall([-2,-2],[2,-2]),G.wall([2,-2],[2,2]),G.wall([2,2],[-2,2]),G.wall([-2,2],[-2,-2])];
+ m.furniture=[{id:'f1',type:'custom',name:'Chair',x:-0.8,y:-0.5,w:.6,d:.6,h:.8,rotation:0,locked:false,color:'#72bca6',floor:0}];
+ assert.doesNotThrow(()=>G.fileImport(G.fileExport(m),{rejectCorrections:true}));
+ const demo=JSON.parse(G.fileExport(G.demo())).project;
+ demo.furniture[0].x=-2;
+ assert.throws(()=>G.fileImport(JSON.stringify(demo),{rejectCorrections:true}),/outside plan area/);
+});

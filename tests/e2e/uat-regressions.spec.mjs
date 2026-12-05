@@ -1,0 +1,113 @@
+import {test,expect} from '@playwright/test';
+
+const KEY='easy-home-3d:projects:v1';
+const store=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);
+const active=async page=>{const s=await store(page);return s.projects.find(p=>p.id===s.activeId);};
+
+test('3D consecutive drags do not creep past wall bounds and UI positions stay strictly importable (#117 #129 #130)',async({page},info)=>{
+ test.skip(info.project.name!=='desktop-chromium','Desktop 3D mouse drag');
+ await page.goto('/?lang=en');
+ await page.locator('#buildButton').click();
+ await page.locator('#homeWidth').fill('6');
+ await page.locator('#homeDepth').fill('20');
+ await page.locator('#homeFloors').selectOption('1');
+ await page.locator('#buildHome').click();
+ await expect(page.locator('#drawingStats')).toContainText('walls');
+
+ const exported=await page.evaluate(()=>{
+  const s=JSON.parse(localStorage.getItem('easy-home-3d:projects:v1'));
+  const m=s.projects.find(p=>p.id===s.activeId).data;
+  return JSON.parse(EasyHomeCore.fileExport(m));
+ });
+ const roundTripOk=await page.evaluate(raw=>{
+  try{EasyHomeCore.fileImport(JSON.stringify(raw),{rejectCorrections:true});return true;}catch{return false;}
+ },exported);
+ expect(roundTripOk).toBe(true);
+
+ const bedIdx=(exported.project||exported).furniture.findIndex(f=>f.type==='bed');
+ expect(bedIdx).toBeGreaterThan(-1);
+
+ await page.locator('#view3d').click();
+ await expect(page.locator('#view3d')).toHaveAttribute('aria-pressed','true');
+
+ const targetPt=await page.evaluate(idx=>{
+  const s=JSON.parse(localStorage.getItem('easy-home-3d:projects:v1'));
+  const m=s.projects.find(p=>p.id===s.activeId).data;
+  const f=m.furniture[idx];
+  return EasyHomeRenderer.projectPoint(document.querySelector('#stage'),m,{azimuth:-.75,elevation:.82,distance:1},[f.x,f.y,f.h]);
+ },bedIdx);
+ const box=await page.locator('#stage').boundingBox();
+ await page.mouse.click(box.x+targetPt.x,box.y+targetPt.y);
+ await expect(page.locator('#inspectorContent')).toContainText('Double bed');
+
+ for(let step=0;step<4;step++){
+  const pt=await page.evaluate(idx=>{
+   const s=JSON.parse(localStorage.getItem('easy-home-3d:projects:v1'));
+   const m=s.projects.find(p=>p.id===s.activeId).data;
+   const f=m.furniture[idx];
+   return EasyHomeRenderer.projectPoint(document.querySelector('#stage'),m,{azimuth:-.75,elevation:.82,distance:1},[f.x,f.y,f.h]);
+  },bedIdx);
+  await page.mouse.move(box.x+pt.x,box.y+pt.y);
+  await page.mouse.down();
+  await page.mouse.move(box.x+pt.x-220,box.y+pt.y-80,{steps:6});
+  await page.mouse.up();
+  await page.waitForTimeout(320);
+ }
+ await expect.poll(async()=>(await active(page)).data.furniture[bedIdx].x).toBeGreaterThanOrEqual(5);
+ const after3d=(await active(page)).data.furniture[bedIdx];
+ expect(after3d.x).toBeGreaterThanOrEqual(0);
+ expect(after3d.x).toBeLessThanOrEqual(7.001);
+ expect(after3d.y).toBeGreaterThanOrEqual(0);
+ expect(after3d.y).toBeLessThanOrEqual(21.001);
+
+ await page.locator('#view2d').click();
+ await page.locator('#prop-x').fill('-5');
+ await page.locator('#prop-x').press('Tab');
+ await expect.poll(async()=>(await active(page)).data.furniture[bedIdx].x).toBe(0);
+ const reimportAfterEdit=await page.evaluate(()=>{
+  const s=JSON.parse(localStorage.getItem('easy-home-3d:projects:v1'));
+  const m=s.projects.find(p=>p.id===s.activeId).data;
+  try{EasyHomeCore.fileImport(EasyHomeCore.fileExport(m),{rejectCorrections:true});return true;}catch{return false;}
+ });
+ expect(reimportAfterEdit).toBe(true);
+});
+
+test('overlapping 3D furniture selects frontmost surface at clicked pixel (#126)',async({page},info)=>{
+ test.skip(info.project.name!=='desktop-chromium','Desktop 3D mouse hit test');
+ await page.goto('/?lang=en');
+ const setup=await page.evaluate(()=>{
+  const s=JSON.parse(localStorage.getItem('easy-home-3d:projects:v1'));
+  const p=s.projects.find(x=>x.id===s.activeId);
+  p.data=EasyHomeCore.home({width:8,depth:6,bedrooms:1});
+  p.data.furniture=[
+   {id:'tall-back',type:'wardrobe',name:'Back Wardrobe',x:3.2,y:4.3,w:0.8,d:3.0,h:2.4,rotation:0,locked:false,color:'#91a8c0',floor:0},
+   {id:'small-front',type:'custom',name:'Front Cube',x:2.2,y:4.2,w:0.8,d:0.8,h:0.9,rotation:0,locked:false,color:'#72bca6',floor:0}
+  ];
+  localStorage.setItem('easy-home-3d:projects:v1',JSON.stringify(s));
+  return true;
+ });
+ expect(setup).toBe(true);
+ await page.reload();
+ await page.locator('#view3d').click();
+ await expect(page.locator('#view3d')).toHaveAttribute('aria-pressed','true');
+ const clickPt=await page.evaluate(()=>{
+  const s=JSON.parse(localStorage.getItem('easy-home-3d:projects:v1'));
+  const m=s.projects.find(x=>x.id===s.activeId).data;
+  return EasyHomeRenderer.projectPoint(document.querySelector('#stage'),m,{azimuth:-.75,elevation:.82,distance:1},[2.3,4.5,0.85]);
+ });
+ const box=await page.locator('#stage').boundingBox();
+ await page.mouse.click(box.x+clickPt.x,box.y+clickPt.y);
+ await expect(page.locator('#inspectorContent')).toContainText('Front Cube');
+});
+
+test('project rename truncates at grapheme boundary without lone surrogates (#127)',async({page})=>{
+ await page.goto('/?lang=en');
+ await page.evaluate(()=>{
+  const el=document.getElementById('projectName');
+  el.value='A'.repeat(79)+'🏠B';
+  el.dispatchEvent(new Event('change',{bubbles:true}));
+ });
+ await expect.poll(async()=>(await active(page)).name).toBe('A'.repeat(79));
+ const storedName=(await active(page)).name;
+ expect(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(storedName)).toBe(false);
+});
