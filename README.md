@@ -2,9 +2,9 @@
 
 # Easy3DHome
 
-**Measure your space. Design your home. See it in 3D.**
+**Draw a floor plan. Try furniture layouts. Inspect the result in 3D.**
 
-A free, open-source home planner for everyone.
+A free, open-source planner for apartments and multi-floor homes. Open it in your browser, no signup required.
 
 [![Open planner](https://img.shields.io/badge/OPEN-ONLINE%20DEMO-167D6B?style=for-the-badge)](https://easy3dhome.pages.dev/)
 [![Download](https://img.shields.io/badge/DOWNLOAD-OFFLINE%20ZIP-34495E?style=for-the-badge)](https://github.com/loktoto/Easy3DHomeModel/releases/latest/download/Easy3DHome-offline.zip)
@@ -30,7 +30,11 @@ A free, open-source home planner for everyone.
 
 The [public release](https://github.com/loktoto/Easy3DHomeModel/releases/latest) is hosted at [easy3dhome.pages.dev](https://easy3dhome.pages.dev/). [Deployment status](https://easy3dhome.pages.dev/version.json). Existing users of the [legacy URL](https://easy-home-3d-open-source.bballinbrowser-loktoto.workers.dev/) should export their projects as JSON there and import them on the new site; browser storage is isolated by origin. The legacy site remains available.
 
-## Everything you need to plan a space
+## From a rough sketch to a measured plan
+
+**Start from scratch** with the home wizard, or **trace an existing plan** from an image and calibrate its scale using a known measurement. Switch between 2D editing and 3D as you refine the space. Save a JSON backup to move the plan between browsers or devices.
+
+### Editing and exports
 
 | | |
 | --- | --- |
@@ -51,9 +55,9 @@ The [public release](https://github.com/loktoto/Easy3DHomeModel/releases/latest)
 
 ## Your first room, in three steps
 
-1. Draw a room or use the home wizard.
-2. Add furniture, doors and windows; enter your measurements.
-3. Switch to 3D, then export a JSON backup.
+1. **Lay out the room.** Draw it in 2D or start from the home wizard.
+2. **Make it fit.** Add doors, windows and furniture, then enter the real dimensions.
+3. **Check and save.** Switch to 3D to inspect the layout, then export a JSON backup.
 
 [Read the beginner guide →](docs/USER_GUIDE.md)
 
