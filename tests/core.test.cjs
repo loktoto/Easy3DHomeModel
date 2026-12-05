@@ -166,3 +166,21 @@ test("the starter layout has no furniture collisions or door swing warnings",()=
  assert.deepEqual(G.validate(demo),[]);
  assert.deepEqual(G.doorSwingWarnings(demo),[]);
 });
+test("clipText truncates without splitting surrogate pairs or emoji grapheme clusters (#127)",()=>{
+ const hasLoneSurrogate=s=>/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(s);
+ for(const probe of ["A".repeat(79)+"🏠B","A".repeat(79)+"🇬🇧","A".repeat(78)+"👍🏻","A".repeat(77)+"🧑‍🧑‍🧒‍🧒","A".repeat(76)+"🏠","A".repeat(85)]){
+  const out=G.clipText(probe,80);
+  assert.ok(out.length<=80);
+  assert.equal(hasLoneSurrogate(out),false);
+ }
+ assert.equal(G.clipText("A".repeat(79)+"🏠",80),"A".repeat(79));
+ assert.equal(G.clipText("A".repeat(79)+"🇬🇧",80),"A".repeat(79));
+ assert.equal(G.clipText("A".repeat(78)+"👍🏻",80),"A".repeat(78));
+ assert.equal(G.clipText("A".repeat(76)+"🏠",80),"A".repeat(76)+"🏠");
+ assert.equal(G.home({name:"A".repeat(79)+"🏠B"}).name,"A".repeat(79));
+});
+test("validate warns when furniture sits outside wall bounds (#129)",()=>{
+ const m=G.demo();
+ m.furniture[0].x=8.5;
+ assert.ok(G.validate(m).some(i=>i.code==="furniture-outside"&&i.ids.includes(m.furniture[0].id)));
+});
