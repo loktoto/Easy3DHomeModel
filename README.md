@@ -25,10 +25,10 @@ A free, open-source planner for apartments and multi-floor homes. Open it in you
 
 | Online | Offline |
 | --- | --- |
-| [Open Easy3DHome](https://easy3dhome.pages.dev/) | [Download the ZIP](https://github.com/loktoto/Easy3DHomeModel/releases/latest/download/Easy3DHome-offline.zip) |
+| [Open Easy3DHome](https://easy3dhome.pages.dev/) | [Download the ZIP (repository access required)](https://github.com/loktoto/Easy3DHomeModel/releases/latest/download/Easy3DHome-offline.zip) |
 | Use a modern browser. No account required. | Extract the entire folder, then open `index.html`. |
 
-The [public release](https://github.com/loktoto/Easy3DHomeModel/releases/latest) is hosted at [easy3dhome.pages.dev](https://easy3dhome.pages.dev/). [Deployment status](https://easy3dhome.pages.dev/version.json). Existing users of the [legacy URL](https://easy-home-3d-open-source.bballinbrowser-loktoto.workers.dev/) should export their projects as JSON there and import them on the new site; browser storage is isolated by origin. The legacy site remains available.
+Use the planner at [easy3dhome.pages.dev](https://easy3dhome.pages.dev/) without signing in. The [GitHub release page](https://github.com/loktoto/Easy3DHomeModel/releases/latest) and offline ZIP require repository access; once you have the ZIP, the editor runs locally without signing in. [Deployment status](https://easy3dhome.pages.dev/version.json). Existing users of the [legacy URL](https://easy-home-3d-open-source.bballinbrowser-loktoto.workers.dev/) should export their projects as JSON there and import them on the new site; browser storage is isolated by origin. The legacy site remains available.
 
 ## From a rough sketch to a measured plan
 
