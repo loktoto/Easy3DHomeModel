@@ -77,8 +77,12 @@ test('studio shortcuts, architectural swatches, selection bar and 3D orbit contr
  await page.locator('#addFurnitureButton').click();
  await page.locator('#furnitureCatalog button').filter({hasText:'Sofa'}).click();
  await expect(page.locator('#inspectorContent .color-swatches .swatch')).toHaveCount(8);
- await page.locator('#inspectorContent .color-swatches .swatch[data-swatch="#c97b63"]').click();
- await expect.poll(async()=>(await active(page)).furniture[0].color).toBe('#c97b63');
+ // The inspector updates before debounced local persistence.
+ await expect.poll(async()=>(await active(page)).furniture.length).toBe(1);
+ const claySwatch=page.locator('#inspectorContent .color-swatches .swatch[data-swatch="#c97b63"]');
+ await claySwatch.click();
+ await expect(claySwatch).toHaveAttribute('aria-pressed','true');
+ await expect.poll(async()=>(await active(page)).furniture[0]?.color).toBe('#c97b63');
  if(await page.locator('#closeInspector').isVisible())await page.locator('#closeInspector').click();
  const rotateBar=page.locator('#selectionBar [data-bar-act="rotate"]');
  await expect(rotateBar).toBeVisible();

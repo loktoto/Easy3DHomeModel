@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         browser: [desktop-chromium, mobile-webkit]
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -27,7 +27,7 @@ jobs:
       - name: Install Chromium and WebKit
         run: npx playwright install --with-deps chromium webkit
       - name: Run browser E2E tests
-        run: npx playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/2
+        run: npx playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/4
       - name: Upload screenshots and traces
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
