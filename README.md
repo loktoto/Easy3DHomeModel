@@ -11,8 +11,7 @@ Free, MIT-licensed 2D floor plan and 3D home planner for homeowners, renters, de
 [![Buy me a coffee](https://img.shields.io/badge/SUPPORT-BUY%20ME%20A%20COFFEE-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](docs/support/README.md)
 
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Build](https://github.com/loktoto/Easy3DHomeModel/actions/workflows/site.yml/badge.svg)](https://github.com/loktoto/Easy3DHomeModel/actions/workflows/site.yml)
-[![Browser tests](https://github.com/loktoto/Easy3DHomeModel/actions/workflows/e2e.yml/badge.svg)](https://github.com/loktoto/Easy3DHomeModel/actions/workflows/e2e.yml)
+[Build checks](https://github.com/loktoto/Easy3DHomeModel/actions/workflows/site.yml) · [Browser tests](https://github.com/loktoto/Easy3DHomeModel/actions/workflows/e2e.yml)
 
 [Features](#what-you-can-do) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Developers](#developers) · [Support](#support-the-project)
 
@@ -26,10 +25,8 @@ Free, MIT-licensed 2D floor plan and 3D home planner for homeowners, renters, de
 
 ## Quick start
 
-| Online — recommended | Offline — desktop |
-| --- | --- |
-| [Open Easy3DHome](https://easy3dhome.pages.dev/) | [Download the release ZIP](https://github.com/loktoto/Easy3DHomeModel/releases/latest/download/Easy3DHome-offline.zip) |
-| Modern browser, no account required. | Extract the whole ZIP, then open index.html. No runtime installation required. |
+- [Open Easy3DHome online](https://easy3dhome.pages.dev/) in a modern browser. No account required.
+- [Download the offline ZIP for desktop](https://github.com/loktoto/Easy3DHomeModel/releases/latest/download/Easy3DHome-offline.zip), extract it, and open `index.html` in your browser.
 
 > **Repository access:** This GitHub repository is currently private. The online planner is intended for public use; GitHub downloads, source, issues and contributions require repository access until the owner changes visibility. [Check deployment revision](https://easy3dhome.pages.dev/version.json).
 
