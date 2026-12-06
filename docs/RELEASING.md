@@ -9,7 +9,9 @@
 3. Set the intended semantic version in `package.json` through a reviewed PR. Do not overwrite an existing release tag.
 4. Open [Actions → Publish versioned Easy3DHome release](https://github.com/loktoto/Easy3DHomeModel/actions/workflows/publish-release.yml). Select **Run workflow**, branch `main`. Enter the reviewed full SHA, the matching `vX.Y.Z` tag, and confirm that screenshot review and deployment verification are complete.
 
-All five acceptance workflows now run on every main commit (build, browser, isolated cloud, packaged browser, README). Before manual publication, the latest run of each workflow must have succeeded on the approved main SHA; stale or failed runs block publication. GitHub Pages is opt-in via the site workflow's manual `publish_pages` flag and exact reviewed SHA; normal pushes only build artifacts. The workflow tests and builds before it publishes. Only an explicitly authorized main run can create a public GitHub Release. PR runs produce evidence and a dry-run artifact without changing releases or tags. The dedicated browser workflow runs two shards per browser (four independent jobs, fail-fast disabled). Each job saves its HTML report and raw screenshots/traces as separate artifacts with unique names; all jobs must pass and their evidence must be inspected. The versioned release dry run tests the packaged site separately. A manual publication rejects a main branch that has advanced past the reviewed SHA.
+Every push to `main` runs the build, browser, isolated cloud, packaged-site browser and README workflows. Before publication, the latest run of each workflow must have passed on the approved main SHA. The browser workflow runs four shards per browser, with eight independent jobs. Each job uploads an HTML report and raw screenshots and traces. Review the evidence from every shard and the separate packaged-site run.
+
+GitHub Pages publication requires a manual run of the site workflow with `publish_pages` enabled and the reviewed full SHA. Only an explicitly authorized main run can create a public GitHub Release. A manual publication rejects a main branch that has advanced past the reviewed SHA.
 
 ## Downloads
 
@@ -26,7 +28,7 @@ The About description was verified as configured on 27 November 2026:
 
 > Free, open-source 2D floor plan and 3D home planner. Design rooms, arrange furniture and plan renovations. No account required.
 
-Set the repository Website field to https://easy3dhome.pages.dev/ (repository admin setting). Suggested topics: `floor-plan`, `room-planner`, `interior-design`, `3d-modeling`, `home-design`, `furniture-planner`, `offline-first`, `open-source`, `javascript`. GitHub repository settings require authorized administration access; do not add admin tokens to CI.
+The repository's Website field points to the [public editor](https://easy3dhome.pages.dev/). Keep the description and topics accurate. Manage these fields with repository administration access.
 
 See [GitHub Releases](https://github.com/loktoto/Easy3DHomeModel/releases) after successful publication.
 

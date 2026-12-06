@@ -1,13 +1,15 @@
 # Easy3DHome documentation
 
-Start with the guide that matches your goal.
+[Home](../README.md) · [Open online planner](https://easy3dhome.pages.dev/)
 
-| For users | For contributors |
+| For users | For developers and maintainers |
 | --- | --- |
-| [Getting started, FAQ and troubleshooting](USER_GUIDE.md) | [Development and deployment](DEVELOPMENT.md) |
-| [繁體中文使用教學](USER_GUIDE.zh-Hant.md) | [Contributing](../CONTRIBUTING.md) |
-| [Example screenshots and testing history](TESTING.md) | [Per-PR acceptance rules](QA_ACCEPTANCE.md) |
-| [Repository map](REPOSITORY_MAP.md) · [Language pages](../welcome/README.md) | [Cloud setup](CLOUD_SETUP.md) · [Release guide](RELEASING.md) |
-| [Report a problem](https://github.com/loktoto/Easy3DHomeModel/issues/new/choose) | [UX audit](UX_E2E_AUDIT.md) · [Free product model](PRODUCT_LAUNCH.md) |
+| [English user guide and FAQ](USER_GUIDE.md) | [Development and deployment](DEVELOPMENT.md) |
+| [繁體中文完整使用教學](USER_GUIDE.zh-Hant.md) | [Repository map](REPOSITORY_MAP.md) |
+| [Seven additional language quick starts](QUICKSTART_LANGUAGES.md) | [Contributing](../CONTRIBUTING.md) |
+| [Product screenshots and testing](TESTING.md) | [QA acceptance](QA_ACCEPTANCE.md) |
+| [Language landing pages](../welcome/README.md) | [Cloud setup](CLOUD_SETUP.md) |
+| [Voluntary support](support/README.md) | [Release guide](RELEASING.md) · [Public readiness](PUBLIC_REPOSITORY.md) |
+| [Report a problem](https://github.com/loktoto/Easy3DHomeModel/issues/new/choose) | [Security](../.github/SECURITY.md) |
 
-[Back to Easy3DHome](../README.md)
+The GitHub repository is currently private. Online use does not require a GitHub account; GitHub downloads and contributions require repository access.
