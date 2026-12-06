@@ -207,7 +207,7 @@ const journeyIndex = Number((BigInt(scenario.runId) + BigInt(scenario.attempt)) 
 const journey = journeys[journeyIndex];
 scenario.journey = journey.id;
 
-test(`scheduled unique E2E — ${journey.id}`, async ({ page }, testInfo) => {
+test('scheduled unique E2E', async ({ page }, testInfo) => {
   testInfo.annotations.push({ type: 'scenario', description: JSON.stringify(scenario) });
   testInfo.annotations.push({ type: 'journey', description: journey.id });
   const pageErrors = [];
