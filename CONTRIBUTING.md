@@ -28,6 +28,13 @@ npx playwright install --with-deps chromium webkit
 npm run test:e2e
 ```
 
+## Contribute without writing code
+
+- Try the online editor with a synthetic room and report clear reproduction steps.
+- Improve guides, alternative text, keyboard instructions or the beta translations in i18n.js. Use the [multilingual quick starts](docs/QUICKSTART_LANGUAGES.md) as an entry point; keep UI labels consistent with the actual editor.
+- For translation changes, test the target locale on desktop and mobile; check long labels, truncation, dialogs and export labels. Do not claim a beta language is fully translated without verification.
+- The repository is private for now; GitHub issues and forks require access. Follow the [public readiness checklist](docs/PUBLIC_REPOSITORY.md) before opening it to everyone.
+
 ## Engineering principles
 
 Keep the core free, self-hostable, dependency-light, local-first and mobile-friendly. Preserve internal geometry in metres and existing JSON/localStorage compatibility. Avoid default telemetry, tracking pixels, third-party fonts, credentials and unrelated external services. Sanitize imported JSON and escape user-provided names.

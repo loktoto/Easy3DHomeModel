@@ -2,6 +2,14 @@
 
 [Home](../README.md) · [Developer guide](DEVELOPMENT.md) · [Acceptance rules](QA_ACCEPTANCE.md)
 
+## Versioned product screenshots
+
+- [v1.1.0 2D ground floor](../evidence/v1.1.0-ground-floor-2d.png)
+- [v1.1.0 two-floor 3D](../evidence/v1.1.0-two-floor-3d.png)
+- [Desktop 3D redesign capture](../evidence/ui-redesign/desktop-3d.png) · [Mobile 3D redesign capture](../evidence/ui-redesign/mobile-3d.png) (historical)
+
+These captures illustrate features, not exact-head release acceptance.
+
 ## Historical browser screenshots
 
 These are checked-in evidence from earlier testing, not a claim that current main or an open pull request has passed.
