@@ -76,8 +76,9 @@ test('3D consecutive drags do not creep past wall bounds and UI positions stay s
   await page.mouse.move(frame.x,frame.y);
   await page.mouse.down();
   await page.mouse.move(frame.x-220,frame.y-80,{steps:6});
+  const frameBeforeRelease=await page.evaluate(()=>window.bedFrame.frame);
   await page.mouse.up();
-  frame=await readFrame(frame.frame);
+  frame=await readFrame(frameBeforeRelease);
   expect(frame.position.x).toBeGreaterThanOrEqual(0);
   expect(frame.position.x).toBeLessThanOrEqual(7.001);
   expect(frame.position.y).toBeGreaterThanOrEqual(0);
