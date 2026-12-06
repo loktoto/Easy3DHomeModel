@@ -9,9 +9,8 @@ function safeSpecFile(value) {
   const normalized = String(value || '').split(String.fromCharCode(92)).join('/');
   const marker = 'tests/e2e/';
   const index = normalized.lastIndexOf(marker);
-  if (index < 0) return `${marker}scheduled-unique.spec.mjs`;
-  const relative = normalized.slice(index + marker.length);
-  if (!relative || relative.split('/').some((part) => !part || part === '.' || part === '..')) {
+  const relative = index < 0 ? normalized : normalized.slice(index + marker.length);
+  if (!/^[a-z0-9_./-]+\.spec\.(?:mjs|cjs|js|ts)$/i.test(relative) || relative.split('/').some((part) => !part || part === '.' || part === '..')) {
     return `${marker}scheduled-unique.spec.mjs`;
   }
   return `${marker}${relative}`;
@@ -118,17 +117,6 @@ function initialBody(failure, urls, runUrl, runId, sha, artifactUrl, owner, repo
 
 async function publishEvidence({ github, owner, repo, context, failures }) {
   const branch = 'qa/scheduled-e2e-evidence';
-  let parentSha = context.sha;
-  let refExists = false;
-  try {
-    const ref = await github.rest.git.getRef({ owner, repo, ref: `heads/${branch}` });
-    parentSha = ref.data.object.sha;
-    refExists = true;
-  } catch (error) {
-    if (error.status !== 404) throw error;
-  }
-
-  const baseCommit = await github.rest.git.getCommit({ owner, repo, commit_sha: parentSha });
   const entries = [];
   const urlsByFingerprint = new Map();
   for (const failure of failures) {
@@ -155,28 +143,47 @@ async function publishEvidence({ github, owner, repo, context, failures }) {
   }
 
   if (!entries.length) throw new Error('No failure screenshots were available to publish.');
-  const tree = await github.rest.git.createTree({ owner, repo, base_tree: baseCommit.data.tree.sha, tree: entries });
-  const commit = await github.rest.git.createCommit({
-    owner,
-    repo,
-    message: `Publish scheduled E2E screenshot evidence for run ${context.runId}`,
-    tree: tree.data.sha,
-    parents: [parentSha],
-  });
-  if (refExists) {
-    await github.rest.git.updateRef({ owner, repo, ref: `heads/${branch}`, sha: commit.data.sha, force: false });
-  } else {
-    await github.rest.git.createRef({ owner, repo, ref: `refs/heads/${branch}`, sha: commit.data.sha });
+  let commitSha;
+  for (let attempt = 1; attempt <= 4; attempt += 1) {
+    let parentSha = context.sha;
+    let refExists = false;
+    try {
+      const ref = await github.rest.git.getRef({ owner, repo, ref: `heads/${branch}` });
+      parentSha = ref.data.object.sha;
+      refExists = true;
+    } catch (error) {
+      if (error.status !== 404) throw error;
+    }
+    const baseCommit = await github.rest.git.getCommit({ owner, repo, commit_sha: parentSha });
+    const tree = await github.rest.git.createTree({ owner, repo, base_tree: baseCommit.data.tree.sha, tree: entries });
+    const commit = await github.rest.git.createCommit({
+      owner,
+      repo,
+      message: `Publish scheduled E2E screenshot evidence for run ${context.runId}`,
+      tree: tree.data.sha,
+      parents: [parentSha],
+    });
+    try {
+      if (refExists) {
+        await github.rest.git.updateRef({ owner, repo, ref: `heads/${branch}`, sha: commit.data.sha, force: false });
+      } else {
+        await github.rest.git.createRef({ owner, repo, ref: `refs/heads/${branch}`, sha: commit.data.sha });
+      }
+      commitSha = commit.data.sha;
+      break;
+    } catch (error) {
+      if (![409, 422].includes(error.status) || attempt === 4) throw error;
+    }
   }
 
   const urlsByFingerprintWithPublicUrl = new Map();
   for (const [fingerprint, urls] of urlsByFingerprint.entries()) {
     urlsByFingerprintWithPublicUrl.set(fingerprint, urls.map((item) => ({
       project: item.project,
-      url: `https://raw.githubusercontent.com/${owner}/${repo}/${commit.data.sha}/${item.relativePath}`,
+      url: `https://github.com/${owner}/${repo}/blob/${commitSha}/${item.relativePath}?raw=true`,
     })));
   }
-  return { commitSha: commit.data.sha, urlsByFingerprint: urlsByFingerprintWithPublicUrl };
+  return { commitSha, urlsByFingerprint: urlsByFingerprintWithPublicUrl };
 }
 
 module.exports = async function publishScheduledE2eIssues({ github, context, core }) {
@@ -186,9 +193,13 @@ module.exports = async function publishScheduledE2eIssues({ github, context, cor
   if (!fs.existsSync(inputPath)) throw new Error(`Failure data is missing: ${inputPath}`);
   const parsed = JSON.parse(fs.readFileSync(inputPath, 'utf8'));
   if (parsed.reportUnavailable) throw new Error('Playwright failed before producing its JSON report; no verified screenshot-backed defect Issue can be created.');
-  const failures = parsed.failures || [];
+  const failures = (parsed.failures || []).filter((failure) => {
+    const supported = failure.projectFailures?.length && failure.projectFailures.every((entry) => entry.screenshots?.length && entry.screenshots.every((file) => fs.existsSync(path.resolve(file))));
+    if (!supported) core.warning(`Cannot publish screenshot-backed issue for ${failure.title}: at least one failing project has no screenshot. See the Actions log and artifact.`);
+    return supported;
+  });
   if (!failures.length) {
-    core.info('No Playwright failures; no Issue was created.');
+    core.info('No screenshot-backed Playwright failures to publish; no Issue was created.');
     return;
   }
 
