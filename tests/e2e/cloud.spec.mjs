@@ -3,6 +3,8 @@ const url=process.env.EASY3D_SUPABASE_URL,key=process.env.EASY3D_SUPABASE_KEY;
 test('unconfigured cloud remains disabled and local mode works',async({page},info)=>{await page.goto('/');await page.locator('#projectsButton').click();await page.locator('#cloudButton').click();await expect(page.locator('#cloudStatus')).toContainText('雲端服務未配置');await expect(page.locator('#cloudAuth')).toBeHidden();await page.screenshot({path:info.outputPath('cloud-offline.png')});});
 test('real local Supabase signup, sync, revision conflict and isolation',async({page,browser},info)=>{
  test.skip(!url||!key,'Requires real disposable local Supabase stack');
+ // Mobile WebKit drives two browser sessions through real auth and REST calls.
+ if(info.project.name==='mobile-webkit')test.setTimeout(150000);
  const random=Date.now()+'-'+Math.random().toString(36).slice(2),email='qa-'+random+'@example.com',other='other-'+random+'@example.com',password='QA-pass-2026-Long';
  async function configure(p){await p.addInitScript(({url,key})=>{window.Easy3DHomeCloudConfig={url,key};},{url,key});await p.goto('/');await p.locator('#projectsButton').click();await p.locator('#cloudButton').click();}
  async function auth(p,e,signup=true){await p.locator('#cloudEmail').fill(e);await p.locator('#cloudPassword').fill(password);await p.locator(signup?'#cloudSignup':'#cloudLogin').click();await expect(p.locator('#cloudWorkspace')).toBeVisible({timeout:20000});}

@@ -15,6 +15,8 @@ async function signup(page,email){
 
 test('real cloud viewer/editor invite, one-use claim, permission denial and revoke',async({page,browser},info)=>{
  test.skip(!url||!key,'Requires real local Supabase');
+ // Mobile WebKit drives two browser sessions through real auth and REST calls.
+ if(info.project.name==='mobile-webkit')test.setTimeout(150000);
  const nonce=Date.now()+'-'+Math.random().toString(36).slice(2);
  const {row,invite}=await test.step('Upload as owner and create a viewer invitation',async()=>{
   await signup(page,'owner-'+nonce+'@example.com');
