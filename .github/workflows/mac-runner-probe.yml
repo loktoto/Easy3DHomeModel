@@ -1,0 +1,22 @@
+name: Mac runner probe
+on:
+  push:
+    branches: [qa/mac-runner-probe]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: [self-hosted, linux, easy3d-mac-qa]
+    timeout-minutes: 5
+    steps:
+      - name: Record runner and commit
+        run: |
+          uname -s > runner-report.txt
+          printf '%s\n' "$GITHUB_SHA" >> runner-report.txt
+      - name: Test GitHub artifact storage
+        uses: actions/upload-artifact@v4
+        with:
+          name: easy3d-mac-runner-probe
+          path: runner-report.txt
+          if-no-files-found: error
+          retention-days: 1
