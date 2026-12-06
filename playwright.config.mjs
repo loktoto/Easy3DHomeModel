@@ -15,7 +15,9 @@ export default defineConfig({
   projects: [
     {name:'desktop-chromium', use:{...devices['Desktop Chrome'],viewport:{width:1440,height:900}}},
     {name:'mobile-webkit', use:{...devices['iPhone 13'],viewport:{width:390,height:844}}},
-    {name:'mobile-compact-chromium', use:{...devices['Pixel 5'],viewport:{width:320,height:720}}}
+    ...(process.env.E2E_INCLUDE_COMPACT === '1' ? [
+      {name:'mobile-compact-chromium', use:{...devices['Pixel 5'],viewport:{width:320,height:720}}}
+    ] : [])
   ],
   webServer:deployedBaseURL ? undefined : { command:`${python} -m http.server ${port} --bind 127.0.0.1${process.env.TEST_PACKAGED_SITE ? ' --directory dist/site' : ''}`, url:baseURL, reuseExistingServer: !process.env.CI,timeout:30000}
 });

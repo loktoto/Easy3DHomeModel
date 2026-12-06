@@ -61,16 +61,17 @@ jobs:
           mkdir -p scheduled-results
           if [[ "$SCHEDULED_E2E_MODE" == "full" ]]; then
             echo "Running the complete E2E suite across desktop, mobile Safari, and compact mobile Chromium."
-            npx playwright test \
+            E2E_INCLUDE_COMPACT=1 npx playwright test \
               --project=desktop-chromium \
               --project=mobile-webkit \
               --project=mobile-compact-chromium \
               --reporter=list,json \
               --output=scheduled-results/test-results
           else
-            echo "Running one unique rotating core journey on desktop Chromium."
+            echo "Running one unique rotating core journey on desktop Chromium and emulated iPhone WebKit."
             npx playwright test tests/e2e/scheduled-unique.spec.mjs \
               --project=desktop-chromium \
+              --project=mobile-webkit \
               --reporter=list,json \
               --output=scheduled-results/test-results
           fi
@@ -110,7 +111,7 @@ jobs:
               echo "- Projects: desktop Chromium, emulated iPhone WebKit, and 320px compact mobile Chromium"
             else
               echo "- Scope: one rotating core journey"
-              echo "- Project: desktop Chromium"
+              echo "- Projects: desktop Chromium and emulated iPhone WebKit"
             fi
             echo "- Run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           } >> "$GITHUB_STEP_SUMMARY"

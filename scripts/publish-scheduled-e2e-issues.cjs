@@ -39,7 +39,7 @@ function analysisText(failure) {
     `測試喺以下 project 失敗：${projects}。`,
     `測試位置：\`${testLocation}\`；Playwright case：\`${failure.title}\`。`,
     `場景資料：\`${scenario}\`。`,
-    '每五分鐘 core run 只跑桌面 Chromium；整點 full run 會跑全套 E2E，涵蓋桌面 Chromium、模擬 iPhone WebKit（390×844）及 320px compact 手機 Chromium。若只喺一個 project 失敗，優先比較該 project 專屬嘅 viewport／互動支援；若多個 project 同樣失敗，優先檢查共用 UI 或資料儲存路徑。手機瀏覽器均為模擬，並非實體手機。',
+    '每五分鐘 core run 跑桌面 Chromium 同模擬 iPhone WebKit；整點 full run 會跑全套 E2E，另外加上 320px compact 手機 Chromium。若只喺一個 project 失敗，優先比較該 project 專屬嘅 viewport／互動支援；若多個 project 同樣失敗，優先檢查共用 UI 或資料儲存路徑。手機瀏覽器均為模擬，並非實體手機。',
     '自動化只報告可重現證據，唔會將推測描述成已證實根因。',
   ].join('\n');
 }
@@ -78,7 +78,8 @@ function initialBody(failure, urls, runUrl, runId, sha, artifactUrl, owner, repo
     .filter((project) => /^[a-z0-9_-]+$/i.test(project))
     .map((project) => `--project=${project}`)
     .join(' ') || '--project=desktop-chromium';
-  const rerunCommand = `E2E_SCENARIO_ID=${safeBlock(failure.scenarioId || 'run-id', 100)} E2E_SCENARIO_ATTEMPT=${safeBlock(failure.scenarioAttempt || '1', 20)} npx playwright test ${specFile} ${rerunProjects}`;
+  const compactEnv = rerunProjects.includes('--project=mobile-compact-chromium') ? 'E2E_INCLUDE_COMPACT=1 ' : '';
+  const rerunCommand = `${compactEnv}E2E_SCENARIO_ID=${safeBlock(failure.scenarioId || 'run-id', 100)} E2E_SCENARIO_ATTEMPT=${safeBlock(failure.scenarioAttempt || '1', 20)} npx playwright test ${specFile} ${rerunProjects}`;
   return [
     `<!-- easy3d-e2e-fingerprint:${failure.fingerprint} -->`,
     '## 自動化 E2E 發現',
