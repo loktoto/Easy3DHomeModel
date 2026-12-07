@@ -1129,7 +1129,10 @@ function parseLidarScan(input,filename="",options={}){
 const SCAN_FILE_LIMIT=50000000;
 async function readLidarFile(file){
  if(file.size>SCAN_FILE_LIMIT)throw new Error("Scan exceeds 50 MB");
- const scan=parseLidarScan(await file.arrayBuffer(),file.name);
+ return readLidarBytes(await file.arrayBuffer(),file.name);
+}
+async function readLidarBytes(buffer,filename){
+ const scan=parseLidarScan(buffer,filename);
  if(scan.code!=="compressed-scan")return scan;
  if(typeof DecompressionStream!=="function")throw new Error("This browser cannot open compressed scan files");
  const reader=new Blob([scan.entry.bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
@@ -1443,9 +1446,9 @@ function sampleLidarObj(){
 if(typeof WorkerGlobalScope!=="undefined"&&root instanceof WorkerGlobalScope){
  let scanPromise;
  root.addEventListener("message",async e=>{
-  const {id,file,options}=e.data;
+  const {id,buffer,filename,options}=e.data;
   try{
-   if(file)scanPromise=readLidarFile(file);
+   if(buffer)scanPromise=readLidarBytes(buffer,filename);
    const scan=await scanPromise;
    root.postMessage({id,code:scan?.code,result:extractFloorPlanFromScan(scan,options)});
   }catch(err){root.postMessage({id,error:err.message});}

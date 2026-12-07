@@ -1,6 +1,6 @@
 {
   "name": "easy3dhome-model",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Offline-first open-source home planning with end-to-end browser tests",
   "scripts": {

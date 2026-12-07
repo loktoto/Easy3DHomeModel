@@ -1077,7 +1077,7 @@ function showBluetooth(){
 }
 
 const lidarState={
- scan:null,file:null,worker:null,workerURL:null,request:0,extracted:null,filename:"",
+ scan:null,file:null,fileRead:null,worker:null,workerURL:null,request:0,extracted:null,filename:"",
  xrSession:null,xrHitSource:null,xrPoints:[],lastHitPos:null
 };
 async function updateLidarCapabilities(){
@@ -1156,7 +1156,7 @@ function resetLidarSource(){
  lidarState.request++;
  lidarState.worker?.terminate();
  releaseLidarWorkerURL();
- lidarState.worker=null;lidarState.scan=null;lidarState.file=null;
+ lidarState.worker=null;lidarState.scan=null;lidarState.file=null;lidarState.fileRead=null;
  renderLidarResult(null);
 }
 function releaseLidarWorkerURL(){
@@ -1177,6 +1177,8 @@ async function recomputeLidarPreview(){
  }
  try{
   if(!lidarState.scan&&typeof Worker==="function"){
+   const buffer=await (lidarState.fileRead ||= file.arrayBuffer());
+   if(id!==lidarState.request)return;
    const offlineCore=$("offline-core");
    lidarState.workerURL=offlineCore?URL.createObjectURL(new Blob([offlineCore.textContent],{type:"text/javascript"})):null;
    try{
@@ -1198,11 +1200,15 @@ async function recomputeLidarPreview(){
      worker.terminate();lidarState.worker=null;
      readLidarOnMainThread(lidarState.request,file,lidarOptions());
     };
-    worker.postMessage({id,file,options});
+    // Read the file in the document's origin before transferring its bytes.
+    // File URLs in WebKit cannot share the input's File object with a worker.
+    worker.postMessage({id,buffer,filename:file.name,options},[buffer]);
+    lidarState.fileRead=null;
     return;
    }catch{
     releaseLidarWorkerURL();
     lidarState.worker?.terminate();lidarState.worker=null;
+    lidarState.fileRead=null;
    }
   }
   await readLidarOnMainThread(id,file,options);

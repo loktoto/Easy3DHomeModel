@@ -152,6 +152,21 @@ test("Bluetooth laser meter: Web BLE GATT notifications, HID input, room chainin
   expect(errors).toEqual([]);
 });
 
+test("downloaded standalone imports a scan from a file URL without making network requests", async ({ page }) => {
+  const remote = [];
+  page.on("request", request => { if (/^https?:/.test(request.url())) remote.push(request.url()); });
+  const standalone = new URL("../../easy-home-3d-standalone.html?lang=en", import.meta.url);
+  await page.goto(standalone.href);
+  await page.locator("#lidarButton").click();
+  const obj = await page.evaluate(() => window.EasyHomeCore.sampleLidarObj());
+  await page.locator("#lidarFile").setInputFiles({ name: "offline.obj", mimeType: "text/plain", buffer: Buffer.from(obj) });
+  await expect(page.locator("#lidarImportNew")).toBeEnabled();
+  await page.locator("#lidarImportNew").click();
+  await expect(page.locator("#lidarDialog")).toBeHidden();
+  await expect.poll(async () => (await activeData(page))?.walls.length).toBe(5);
+  expect(remote).toEqual([]);
+});
+
 test("LiDAR scan import: sample OBJ extraction, RoomPlan JSON, binary USDZ notice, and WebXR AR capture", async ({ page }, info) => {
   const errors = [];
   page.on("pageerror", (err) => errors.push(err.message));
