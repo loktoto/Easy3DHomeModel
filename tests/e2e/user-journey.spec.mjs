@@ -435,9 +435,10 @@ test('320px phone never hides project controls beyond document width',async({pag
 });
 
 
-test('published standalone one-file HTML: create room, furniture, save, reload without external assets',async({page},testInfo)=>{
+test('published standalone one-file HTML: create room, furniture, save, reload without external assets',async({page,baseURL},testInfo)=>{
  const external=[];
- page.on('request',req=>{if(/^https?:/.test(req.url())&&!req.url().startsWith('http://127.0.0.1:4173/'))external.push(req.url());});
+ const origin=new URL(baseURL).origin;
+ page.on('request',req=>{if(/^https?:/.test(req.url())&&new URL(req.url()).origin!==origin)external.push(req.url());});
  await page.goto('/easy-home-3d-standalone.html');
  await expect(page.locator('#startRoom')).toBeVisible();
  await page.locator('#startRoom').click();

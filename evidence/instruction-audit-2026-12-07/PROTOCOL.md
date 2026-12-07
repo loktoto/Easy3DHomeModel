@@ -1,0 +1,13 @@
+# Easy3DHome repository guidance ablation
+
+Registered before any scored run on 7 December 2026. Base 63435456b486fed4c2fa0fc415f392dc6cc86054. One real maintenance task. Each of nine independent fresh sessions receives exactly prompt.txt.
+
+- A receives the baseline committed repo text in full.
+- B receives the same checkout with only the release and development domain guides from the candidate set.
+- C receives none of the candidate docs. All conditions receive the same root working agreements and preserve public product, user, and historical documentation.
+- No repository skills, Cursor rules, or AGENTS file exist at baseline. Host skill discovery, plugins, and memory are disabled. Machine-wide startup instructions remain a constant across sessions.
+- A/B/C use gpt-6.2-sol with low reasoning, isolated history, no remotes, and no conversation history. The first workspace-write attempts could not run local commands and are excluded as an environment preflight failure. All scored runs use the desktop's unrestricted local shell in separate undisclosed checkouts with audited command logs. A different model, gpt-6.2-astra, judges shuffled anonymized source diffs and built serialization/HTTP behavior only.
+- Automated rubric, one point each: default build metadata matches package and Git; packaged web ZIP matches standalone web site metadata; Worker GET and HEAD expose the same version; version.json remains no-store; archive and Worker keep private assets excluded; altered valid prerelease+build metadata flows through unchanged; malformed versions cause a non-zero package build; existing worktree and synthetic Worker tests retain their normal entry points. No partial credit per probe.
+- Judge awards one point for readable source and a single authoritative version source, and one point for targeted regression coverage of the requested behavior. Judge never sees condition, run UUID, absolute paths, commit SHA, comments about guidance, or worker transcripts.
+- Compare B versus C first. Retain B only when its median total beats C by at least 2 points. Compare A against the survivor, retaining A only when its median total beats that survivor by at least 2 points. A condition needs three clean, gradable runs. Record medians and per-replicate scores without claiming significance from this sample.
+- Audit all terminal/read operations in the JSONL logs. Initial auto-loaded root and machine guidance are recorded separately from observed file access. Count a directory listing as discovery only. Log and exclude any cross-replicate, unrelated instruction, rubric, or conversation read. A new isolated rerun replaces an excluded run if possible.

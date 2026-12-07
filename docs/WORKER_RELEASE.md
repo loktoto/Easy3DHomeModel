@@ -1,3 +1,3 @@
 # Document moved
 
-The current guide is [worker release](maintainers/WORKER_RELEASE.md). This link is retained for existing bookmarks and issue references.
+[Read the current guide](maintainers/WORKER_RELEASE.md). This pointer preserves existing links.

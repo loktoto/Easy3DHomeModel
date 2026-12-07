@@ -4,7 +4,7 @@
 
 ## Open the planner
 
-Try the [official online planner](https://easy3dhome.pages.dev/). On a computer you can instead [download the ZIP](https://github.com/loktoto/Easy3DHomeModel/releases/latest/download/Easy3DHome-offline.zip), extract it and open `index.html`. Do not open the HTML directly inside the ZIP or move it away from the accompanying files. The online editor requires no account. Access to this private GitHub repository is required to download release files; once extracted, the editor needs neither an account nor a terminal.
+Try the [official online planner](https://easy3dhome.pages.dev/). On a computer you can instead [download the ZIP](https://github.com/loktoto/Easy3DHomeModel/releases/latest/download/Easy3DHome-offline.zip), extract it and open `index.html`. Do not open the HTML directly inside the ZIP or move it away from the accompanying files. The online editor requires no account. The GitHub repository is public; once extracted, the editor needs neither an account nor a terminal.
 
 ## Your first design
 
@@ -42,7 +42,20 @@ Open **Projects** to find the advanced tools. The following are included in the 
 | --- | --- |
 | Start from an existing floor plan | Open image tracing, select a local picture, mark two points at a known distance, set scale and opacity. |
 | Measure with a Bluetooth laser meter | Open **BT Meter** to connect Leica DISTO, Bosch GLM/PLR or BLE UART meters (Chrome/Edge/Android/Bluefy), or use Bluetooth HID keyboard / paste on iPhone. Chain walls step-by-step or update selected items. |
-| Import an iPhone LiDAR / 3D scan | Open **LiDAR Scan** to import `.obj`, `.ply`, `.glb`, `.stl`, `.xyz`, `.usda`, `.usdz` (text/RoomPlan) or Apple RoomPlan `.json` exports from Polycam, Scaniverse or 3d Scanner App, or use WebXR AR / camera photo tracing. |
+| Import an iPhone LiDAR / 3D scan | Open **LiDAR Scan** and preview a supported scanner export. [See the import steps](#measure-and-import-a-real-room). |
+
+## Measure and import a real room
+
+1. **Laser meter.** Use Chrome or Edge on a device with Web Bluetooth. Enable Bluetooth on the meter, select **Bluetooth Meter → Connect Bluetooth Meter**, then take a single distance reading. The editor recognizes Leica DISTO distance notifications, supported Bosch GLM/PLR distance frames, and serial Bluetooth LE (Nordic UART or FFE1). Model and firmware compatibility varies. If your meter supports keyboard (HID) mode, pair it in your device settings and focus the reading field. That field also accepts pasted or typed distances such as `3.45 m`, `345 cm` or `11' 4"`.
+2. **iPhone or iPad LiDAR.** Capture the room in an app that supports your LiDAR device. In that app, export and save a RoomPlan `CapturedRoom` JSON file if available. Otherwise choose a metric mesh such as OBJ, PLY or GLB. In Easy3DHome, select **LiDAR Scan** and open the file from Files. RoomPlan JSON can carry walls, doors, windows and furniture. Mesh imports estimate walls from geometry and may require editing. Binary USDC inside a USDZ needs to be exported again in a supported format.
+3. **Preview and save.** Check the dimensions, then create a new project or append the walls to the active floor. Use **Replace current floor** when you intend to replace its current geometry. The scan is processed locally.
+
+Direct RoomPlan capture runs in a native iPhone or iPad app. The web editor supports corner-by-corner WebXR capture on browsers with immersive AR, hit testing and a DOM overlay. [Apple RoomPlan](https://developer.apple.com/augmented-reality/roomplan/) · [Web Bluetooth compatibility](https://developer.mozilla.org/en-US/docs/Web/API/Web_Bluetooth_API) · [Polycam export formats](https://learn.poly.cam/hc/en-us/articles/36655587097620-How-to-Use-Space-Mode-with-LiDAR-enabled-devices).
+
+### Additional planning tools
+
+| Task | How to start |
+| --- | --- |
 | Estimate costs | Open the shopping list or renovation budget; enter prices, quantities and contingency, then export CSV. |
 | Export a picture or print | Choose PNG export or the scaled PDF tool, select size/scale, preview and check the printed calibration. |
 | Inspect geometry | Open Check for clearance/collision warnings; use plan annotations for area estimates, compass, scale and openings. |
@@ -54,7 +67,7 @@ Never rely on area estimates, collision checks or PDF scale as a certified surve
 
 ## Troubleshooting and FAQ
 
-**Do I need GitHub?** Not for the online editor. Repository access is required for the GitHub ZIP, issues and contributions.
+**Do I need GitHub?** Not for the online editor. The public ZIP is available without signing in; sign in to report issues or contribute.
 
 **The web demo does not load.** Try the extracted ZIP on a computer. Online deployment status is tracked in [#30](https://github.com/loktoto/Easy3DHomeModel/issues/30).
 

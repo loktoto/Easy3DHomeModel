@@ -277,17 +277,23 @@
 </dialog>
 <dialog id="lidarDialog" class="dialog wide-dialog">
   <div class="dialog-head"><h2>LiDAR 空間掃描匯入</h2><button class="close-dialog" data-close="lidarDialog" aria-label="關閉">✕</button></div>
-  <p class="muted">匯入 iPhone／iPad Pro LiDAR（Polycam、Scaniverse、3d Scanner App、Apple RoomPlan）的 3D 掃描或平面資料，自動對齊並轉為可編輯 2D／3D 牆身；亦支援 WebXR AR 即時測繪及相機拍照校準。</p>
   <div id="lidarCapBanner" class="sensor-banner" role="status"></div>
   <div class="field"><label for="lidarFile">選擇 3D 掃描或 RoomPlan 檔案（OBJ / PLY / GLB / USDA / USDZ / STL / XYZ / JSON）</label><input id="lidarFile" type="file" accept=".obj,.ply,.stl,.xyz,.pts,.csv,.txt,.glb,.gltf,.usda,.usdz,.json,application/json,text/plain"></div>
   <div class="dialog-actions">
     <button id="lidarSample" class="ghost" type="button">載入示範 LiDAR 掃描</button>
-    <button id="lidarStartXr" class="ghost" type="button">啟動 WebXR AR 掃描</button>
+    <button id="lidarStartXr" class="ghost" type="button" hidden disabled>啟動 WebXR AR 掃描</button>
     <button id="lidarCameraTrace" class="ghost" type="button">相機拍照描圖</button>
   </div>
   <input id="lidarCameraInput" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
   <canvas id="lidarPreview" aria-label="LiDAR 平面提取預覽"></canvas>
   <p id="lidarStatus" role="status"></p>
+  <div id="lidarStats" class="plan-area-grid" hidden><div><small>估算尺寸</small><strong id="lidarBounds">—</strong></div><div><small>偵測結果</small><strong id="lidarCounts">—</strong></div></div>
+  <div class="dialog-actions">
+    <button id="lidarImportNew" class="primary" type="button" disabled>建立新專案</button>
+    <button id="lidarImportMerge" class="ghost" type="button" disabled>加入目前樓層</button>
+    <button id="lidarImportReplace" class="ghost" type="button" disabled>取代目前樓層</button>
+    <button class="ghost" type="button" data-close="lidarDialog">取消</button>
+  </div>
   <div class="wizard-grid">
     <div class="field"><label for="lidarUpAxis">垂直軸向</label><select id="lidarUpAxis"><option value="auto">自動偵測</option><option value="y">Y 軸向上（iPhone / OBJ / GLB）</option><option value="z">Z 軸向上（PLY / STL / CAD）</option></select></div>
     <div class="field"><label for="lidarScale">檔案單位</label><select id="lidarScale"><option value="auto">自動偵測</option><option value="1">米 (m)</option><option value="0.01">厘米 (cm)</option><option value="0.001">毫米 (mm)</option><option value="0.3048">英尺 (ft)</option></select></div>
@@ -295,13 +301,6 @@
     <div class="field"><label for="lidarSliceRange">牆身切片高度 (%)</label><select id="lidarSliceRange"><option value="0.25-0.85">標準牆帶 (25%–85%)</option><option value="0.15-0.90">全牆帶 (15%–90%)</option><option value="0.40-0.80">避開傢俬 (40%–80%)</option></select></div>
   </div>
   <label class="brand-toggle"><input id="lidarAutoAlign" type="checkbox" checked> 自動旋轉對齊主要牆角</label>
-  <div id="lidarStats" class="plan-area-grid" hidden><div><small>估算尺寸</small><strong id="lidarBounds">—</strong></div><div><small>偵測結果</small><strong id="lidarCounts">—</strong></div></div>
-  <div class="dialog-actions">
-    <button id="lidarImportMerge" class="primary" type="button" disabled>加入目前樓層</button>
-    <button id="lidarImportReplace" class="ghost" type="button" disabled>取代目前樓層</button>
-    <button id="lidarImportNew" class="ghost" type="button" disabled>建立新專案</button>
-    <button class="ghost" type="button" data-close="lidarDialog">取消</button>
-  </div>
 </dialog>
 <div id="xrOverlay" class="xr-overlay" hidden>
   <div class="xr-hud">

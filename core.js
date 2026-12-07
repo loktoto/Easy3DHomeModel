@@ -600,10 +600,7 @@ const BLUETOOTH_PROFILES=Object.freeze({
   "02a6c0d0-0451-4000-b000-fb3210111989",
   "00005301-0000-0041-5253-534f46540000",
   "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
-  "0000ffe0-0000-1000-8000-00805f9b34fb",
-  "battery_service",
-  "device_information",
-  "generic_access"
+  "0000ffe0-0000-1000-8000-00805f9b34fb"
  ])
 });
 function parseBluetoothText(raw,defaultUnit="m"){
@@ -672,30 +669,28 @@ function parseBluetoothPayload(input,options={}){
   else if(uuid.includes("02a6c0d1")||uuid.includes("00005302"))proto="bosch";
   else if(uuid.includes("6e400003")||uuid.includes("0000ffe1"))proto="ascii";
  }
- const rawHex=bytesToHex(u);
  const validMeters=v=>Number.isFinite(v)&&v>=.01&&v<=350;
- if(proto==="bosch"||(proto==="auto"&&u.length>=11&&u[0]===0xc0&&(u[1]===0x55||u[1]===0x50))){
-  if(u.length>=11){
+ const binaryReading=(v,unit,format)=>({meters:round(v,4),unit,raw:bytesToHex(u),format});
+ if(proto==="bosch"||(proto==="auto"&&u[0]===0xc0&&u[1]===0x55)){
+  // Known distance modes only. Angle, status, and computed area/volume
+  // frames can contain plausible floats in the same position.
+  if(u.length===20&&u[0]===0xc0&&u[1]===0x55&&u[2]===0x10&&[0x05,0x09,0x0a].includes(u[3])){
    const v=dv.getFloat32(7,true);
-   if(validMeters(v))return {meters:round(v,4),unit:"m",raw:rawHex,format:"bosch-mt"};
+   if(validMeters(v))return binaryReading(v,"m","bosch-mt");
   }
-  if(u.length===4){
-   const v=dv.getFloat32(0,true);
-   if(validMeters(v))return {meters:round(v,4),unit:"m",raw:rawHex,format:"bosch-float32"};
-  }
-  if(proto==="bosch")return null;
+  return null;
  }
  if(proto==="leica"){
-  if(u.length>=4){
+  if(u.length===4){
    const v=dv.getFloat32(0,true);
-   if(validMeters(v))return {meters:round(v,4),unit:"m",raw:rawHex,format:"leica-float32"};
+   if(validMeters(v))return binaryReading(v,"m","leica-float32");
   }
   return null;
  }
  if(proto==="uint16-mm"){
-  if(u.length>=2){
+  if(u.length===2){
    const v=dv.getUint16(0,true)/1000;
-   if(v>=.01&&v<=65)return {meters:round(v,4),unit:"mm",raw:rawHex,format:"uint16-mm"};
+   if(v>=.01&&v<=65)return binaryReading(v,"mm","uint16-mm");
   }
   return null;
  }
@@ -711,7 +706,7 @@ function parseBluetoothPayload(input,options={}){
  }
  if(u.length===4){
   const v=dv.getFloat32(0,true);
-  if(validMeters(v))return {meters:round(v,4),unit:"m",raw:rawHex,format:"float32-le"};
+  if(validMeters(v))return binaryReading(v,"m","float32-le");
  }
  if(txt){
   const parsed=parseBluetoothText(txt,defaultUnit);
@@ -933,9 +928,8 @@ function trsToMat4(t=[0,0,0],q=[0,0,0,1],s=[1,1,1]){
 }
 function flattenMat4(m){
  if(!Array.isArray(m))return null;
- if(m.length===16&&typeof m[0]==="number")return m;
- if(m.length===4&&Array.isArray(m[0]))return [...m[0],...m[1],...m[2],...m[3]];
- return null;
+ const flat=m.length===4&&m.every(column=>Array.isArray(column)&&column.length===4)?m.flat():m;
+ return flat.length===16&&flat.every(Number.isFinite)?flat:null;
 }
 function applyMat4(m,x,y,z){
  return [m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14]];
@@ -1025,13 +1019,18 @@ function parseRoomPlanJson(obj){
   return {format:"json",upAxisHint:"y",unitScaleHint:null,rawCount:Math.floor(pts.length/3),points:downsampleXYZ(pts,120000)};
  }
  if(!Array.isArray(obj.walls))return null;
- const walls=[],openings=[],furniture=[];
- for(const w of obj.walls){
+ const walls=[],openings=[],furniture=[],wallBase=new Map(),roomWallIds=new Map();
+ for(const w of obj.walls.slice(0,OBJECT_LIMITS.walls)){
+  if(!w)continue;
   const m=flattenMat4(w.transform);const dims=Array.isArray(w.dimensions)?w.dimensions:[2,2.7,.13];
   if(m&&dims.length>=2){
    const len=clamp(num(dims[0],2),.1,100),h=clamp(num(dims[1],2.7),1.7,6),thick=clamp(num(dims[2],.13),.05,.8);
    const ax=m[0],az=m[2],n=Math.hypot(ax,az)||1,dx=(ax/n)*len/2,dz=(az/n)*len/2,cx=m[12],cz=m[14];
-   walls.push(wall([cx-dx,cz-dz],[cx+dx,cz+dz],{height:h,thickness:thick}));
+   if(n<.01||Math.max(Math.abs(cx-dx),Math.abs(cx+dx),Math.abs(cz-dz),Math.abs(cz+dz))>1000)continue;
+   const wPlan=wall([cx-dx,cz-dz],[cx+dx,cz+dz],{height:h,thickness:thick});
+   walls.push(wPlan);
+   wallBase.set(wPlan.id,m[13]-h/2);
+   if(typeof w.identifier==="string")roomWallIds.set(w.identifier,wPlan);
   }else if(w.a&&w.b){
    walls.push(wall([num(w.a.x),num(w.a.y)],[num(w.b.x),num(w.b.y)],{height:clamp(num(w.height,2.7),1.7,6),thickness:clamp(num(w.thickness,.13),.05,.8)}));
   }
@@ -1041,18 +1040,20 @@ function parseRoomPlanJson(obj){
   if(!m||!walls.length)return;
   const p=point(m[12],m[14]);
   let best=null;
-  for(const w of walls){const hit=distancePointSegment(p,w.a,w.b);if(!best||hit.distance<best.hit.distance)best={wall:w,hit};}
+  const parent=roomWallIds.get(item.parentIdentifier);
+  for(const w of parent?[parent]:walls){const hit=distancePointSegment(p,w.a,w.b);if(!best||hit.distance<best.hit.distance)best={wall:w,hit};}
   if(!best||best.hit.distance>1.2)return;
   const len=length(best.wall.a,best.wall.b);if(len<.4)return;
   const width=clamp(num(dims[0],kind==="door"?.85:1.2),.3,Math.min(3,len*.88));
-  const height=clamp(num(dims[1],kind==="door"?2.1:1.1),.3,best.wall.height);
-  const sill=kind==="door"?0:clamp(num(m[13]-height/2,.9),.2,Math.max(.2,best.wall.height-height));
+  const height=clamp(num(dims[1],kind==="door"?2.1:1.1),.3,best.wall.height-(kind==="window"?.2:0));
+  const sill=kind==="door"?0:clamp(m[13]-(wallBase.get(best.wall.id)||0)-height/2,.2,best.wall.height-height);
   const candidate={id:uid(),wallId:best.wall.id,type:kind,width,offset:clamp(best.hit.t*len,width/2,len-width/2),height,sill,floor:0};
   if(openingFits(candidate,openings))openings.push(candidate);
  };
- for(const d of obj.doors||[])attachOpening(d,"door");
- for(const w of obj.windows||[])attachOpening(w,"window");
- for(const f of obj.objects||[]){
+ for(const d of Array.isArray(obj.doors)?obj.doors.slice(0,OBJECT_LIMITS.openings):[])if(d)attachOpening(d,"door");
+ for(const w of Array.isArray(obj.windows)?obj.windows.slice(0,OBJECT_LIMITS.openings-openings.length):[])if(w)attachOpening(w,"window");
+ for(const f of Array.isArray(obj.objects)?obj.objects.slice(0,OBJECT_LIMITS.furniture):[]){
+  if(!f)continue;
   const m=flattenMat4(f.transform),dims=Array.isArray(f.dimensions)?f.dimensions:[1,1,1];
   if(!m)continue;
   const type=mapRoomPlanCategory(f.category);
@@ -1101,10 +1102,15 @@ function parseLidarScan(input,filename="",options={}){
  if(name.endsWith(".usdz")||(u[0]===0x50&&u[1]===0x4b&&u[2]===0x03&&u[3]===0x04)){
   const entries=parseZipEntries(u);
   const jsonEntry=entries.find(e=>e.name.toLowerCase().endsWith(".json")&&e.method===0);
-  if(jsonEntry){const rp=parseRoomPlanJson(JSON.parse(decodeUtf8(jsonEntry.bytes)));if(rp)return {...rp,format:"usdz"};}
+  if(jsonEntry){
+   let rp;try{rp=parseRoomPlanJson(JSON.parse(decodeUtf8(jsonEntry.bytes)));}catch{}
+   if(rp)return {...rp,format:"usdz"};
+  }
   const meshEntry=entries.find(e=>/\.(usda|obj|ply|stl|glb)$/i.test(e.name)&&e.method===0);
   if(meshEntry)return {...parseLidarScan(meshEntry.bytes,meshEntry.name,{maxPoints}),format:"usdz"};
   const hasUsdc=entries.some(e=>e.name.toLowerCase().endsWith(".usdc")||(e.bytes.length>=8&&decodeUtf8(e.bytes.subarray(0,8))==="PXR-USDC"));
+  const compressed=entries.find(e=>e.method===8&&/\.(usda|obj|ply|stl|glb|json)$/i.test(e.name));
+  if(compressed)return {ok:false,code:"compressed-scan",entry:compressed};
   if(hasUsdc)return {ok:false,code:"binary-usdc",format:"usdz",rawCount:0,points:new Float32Array(0)};
   throw new Error("No supported geometry found inside USDZ archive");
  }
@@ -1119,6 +1125,28 @@ function parseLidarScan(input,filename="",options={}){
  if(name.endsWith(".usda")||txt.trimStart().startsWith("#usda"))return parseUsdaText(txt,maxPoints);
  if(name.endsWith(".xyz")||name.endsWith(".pts")||name.endsWith(".csv")||name.endsWith(".txt"))return parseXyzScan(txt,maxPoints);
  return parseObjScan(txt,maxPoints);
+}
+const SCAN_FILE_LIMIT=50000000;
+async function readLidarFile(file){
+ if(file.size>SCAN_FILE_LIMIT)throw new Error("Scan exceeds 50 MB");
+ return readLidarBytes(await file.arrayBuffer(),file.name);
+}
+async function readLidarBytes(buffer,filename){
+ const scan=parseLidarScan(buffer,filename);
+ if(scan.code!=="compressed-scan")return scan;
+ if(typeof DecompressionStream!=="function")throw new Error("This browser cannot open compressed scan files");
+ const reader=new Blob([scan.entry.bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+ const parts=[];let size=0;
+ try{
+  for(;;){
+   const {done,value}=await reader.read();
+   if(done)break;
+   size+=value.byteLength;
+   if(size>SCAN_FILE_LIMIT)throw new Error("Uncompressed scan exceeds 50 MB");
+   parts.push(value);
+  }
+ }finally{await reader.cancel();}
+ return parseLidarScan(await new Blob(parts).arrayBuffer(),scan.entry.name);
 }
 function percentileSorted(arr,p){
  if(!arr.length)return 0;
@@ -1140,11 +1168,9 @@ function extractFloorPlanFromScan(scan,options={}){
  }
  const pts=scan.points;if(!pts||pts.length<9)return null;
  const count=Math.floor(pts.length/3);
- const rawX=new Float32Array(count),rawY=new Float32Array(count),rawZ=new Float32Array(count);
  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,minZ=Infinity,maxZ=-Infinity;
  for(let i=0;i<count;i++){
   const x=pts[i*3],y=pts[i*3+1],z=pts[i*3+2];
-  rawX[i]=x;rawY[i]=y;rawZ[i]=z;
   if(x<minX)minX=x;if(x>maxX)maxX=x;
   if(y<minY)minY=y;if(y>maxY)maxY=y;
   if(z<minZ)minZ=z;if(z>maxZ)maxZ=z;
@@ -1162,8 +1188,10 @@ function extractFloorPlanFromScan(scan,options={}){
  }
  const px=new Float32Array(count),py=new Float32Array(count),ph=new Float32Array(count);
  for(let i=0;i<count;i++){
-  if(upAxis==="y"){px[i]=rawX[i]*unitScale;py[i]=rawZ[i]*unitScale;ph[i]=rawY[i]*unitScale;}
-  else{px[i]=rawX[i]*unitScale;py[i]=rawY[i]*unitScale;ph[i]=rawZ[i]*unitScale;}
+  const i3=i*3;
+  px[i]=pts[i3]*unitScale;
+  py[i]=pts[i3+(upAxis==="y"?2:1)]*unitScale;
+  ph[i]=pts[i3+(upAxis==="y"?1:2)]*unitScale;
  }
  const hs=Float32Array.from(ph).sort();
  const floorH=percentileSorted(hs,.02),ceilH=percentileSorted(hs,.98);
@@ -1179,14 +1207,33 @@ function extractFloorPlanFromScan(scan,options={}){
  let bestAngle=0;
  if(options.autoAlign!==false&&sCount>=20){
   const sampleStep=Math.max(1,Math.floor(sCount/1800));
-  const su=[],sv=[];for(let i=0;i<sCount;i+=sampleStep){su.push(sliceU[i]-cu);sv.push(sliceV[i]-cv);}
+  const su=[],sv=[];let radius=0;
+  for(let i=0;i<sCount;i+=sampleStep){
+   const x=sliceU[i]-cu,y=sliceV[i]-cv;
+   su.push(x);sv.push(y);radius=Math.max(radius,Math.hypot(x,y));
+  }
+  const offset=Math.ceil(radius*10);
+  const bins=offset<=10000?[new Uint32Array(2*offset+1),new Uint32Array(2*offset+1)]:null;
   const scoreAngle=deg=>{
-   const rad=deg*Math.PI/180,ca=Math.cos(rad),sa=Math.sin(rad),bx=new Map(),by=new Map();
+   const rad=deg*Math.PI/180,ca=Math.cos(rad),sa=Math.sin(rad);
+   let score=0;
+   if(bins){
+    const [bx,by]=bins;
+    bx.fill(0);by.fill(0);
+    for(let i=0;i<su.length;i++){
+     const rx=Math.round((su[i]*ca-sv[i]*sa)*10)+offset,ry=Math.round((su[i]*sa+sv[i]*ca)*10)+offset;
+     score+=(bx[rx]++)+(by[ry]++);
+    }
+    return score;
+   }
+   const bx=new Map(),by=new Map();
    for(let i=0;i<su.length;i++){
     const rx=Math.round((su[i]*ca-sv[i]*sa)*10),ry=Math.round((su[i]*sa+sv[i]*ca)*10);
     bx.set(rx,(bx.get(rx)||0)+1);by.set(ry,(by.get(ry)||0)+1);
    }
-   let score=0;for(const v of bx.values())score+=v*v;for(const v of by.values())score+=v*v;return score;
+   for(const v of bx.values())score+=v*(v-1)/2;
+   for(const v of by.values())score+=v*(v-1)/2;
+   return score;
   };
   let bestScore=-1;
   for(let deg=0;deg<90;deg++){const s=scoreAngle(deg);if(s>bestScore){bestScore=s;bestAngle=deg;}}
@@ -1396,7 +1443,18 @@ function sampleLidarObj(){
  return lines.join("\n");
 }
 
-const api={OBJECT_LIMITS,BLUETOOTH_PROFILES,parseBluetoothText,parseBluetoothPayload,parseZipEntries,parseLidarScan,extractFloorPlanFromScan,sampleLidarObj,cleanPlanMeta,niceScale,planSymbols,planAreas,doorSwingGeometry,doorSwingWarnings,imageLooksComplete,cleanBrand,cleanClient,cleanTraces,cleanBudget,budgetSummary,currencies,shoppingKey,cleanShopping,shoppingSummary,csvCell,furnitureGap,clearanceWarnings,units,unitValue,parseUnit,formatLength,formatArea,SCHEMA,VERSION,catalog,clamp,round,clipText,uid,point,length,midpoint,lerp,distancePointSegment,segmentsIntersect,segmentDistance,openingFits,furnitureCorners,furnitureClearances,furnitureOverlap,inPoly,empty,wall,demo,home,house,validate,sanitize,getBounds,fileExport,fileImport};
+if(typeof WorkerGlobalScope!=="undefined"&&root instanceof WorkerGlobalScope){
+ let scanPromise;
+ root.addEventListener("message",async e=>{
+  const {id,buffer,filename,options}=e.data;
+  try{
+   if(buffer)scanPromise=readLidarBytes(buffer,filename);
+   const scan=await scanPromise;
+   root.postMessage({id,code:scan?.code,result:extractFloorPlanFromScan(scan,options)});
+  }catch(err){root.postMessage({id,error:err.message});}
+ });
+}
+const api={OBJECT_LIMITS,BLUETOOTH_PROFILES,parseBluetoothText,parseBluetoothPayload,parseLidarScan,readLidarFile,SCAN_FILE_LIMIT,extractFloorPlanFromScan,sampleLidarObj,cleanPlanMeta,niceScale,planSymbols,planAreas,doorSwingGeometry,doorSwingWarnings,imageLooksComplete,cleanBrand,cleanClient,cleanTraces,cleanBudget,budgetSummary,currencies,shoppingKey,cleanShopping,shoppingSummary,csvCell,furnitureGap,clearanceWarnings,units,unitValue,parseUnit,formatLength,formatArea,SCHEMA,VERSION,catalog,clamp,round,clipText,uid,point,length,midpoint,lerp,distancePointSegment,segmentsIntersect,segmentDistance,openingFits,furnitureCorners,furnitureClearances,furnitureOverlap,inPoly,empty,wall,demo,home,house,validate,sanitize,getBounds,fileExport,fileImport};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
 root.EasyHomeCore=api;
 })(typeof window!=="undefined"?window:globalThis);

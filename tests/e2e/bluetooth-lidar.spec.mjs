@@ -131,8 +131,40 @@ test("Bluetooth laser meter: Web BLE GATT notifications, HID input, room chainin
   await page.locator("#btQuickInput").fill("3.6 m");
   await page.locator("#btAddReading").click();
   await expect.poll(async () => (await activeData(page))?.measurements?.length ?? 0).toBe(1);
+  await page.locator('[data-close="bluetoothDialog"]').last().click();
+  await page.locator("#lidarButton").click();
+  const scanWorker = page.waitForEvent("worker");
+  await page.locator("#lidarFile").setInputFiles({
+    name: "room.obj",
+    mimeType: "text/plain",
+    buffer: Buffer.from(await page.evaluate(() => window.EasyHomeCore.sampleLidarObj())),
+  });
+  expect((await scanWorker).url()).toMatch(/^blob:/);
+  await expect(page.locator("#lidarImportNew")).toBeEnabled();
+  await page.locator("#lidarFile").setInputFiles({
+    name: "invalid.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{ bad"),
+  });
+  await expect(page.locator("#lidarStatus")).toContainText("failed");
+  await expect(page.locator("#lidarImportNew")).toBeDisabled();
   expect(external).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+test("downloaded standalone imports a scan from a file URL without making network requests", async ({ page }) => {
+  const remote = [];
+  page.on("request", request => { if (/^https?:/.test(request.url())) remote.push(request.url()); });
+  const standalone = new URL("../../easy-home-3d-standalone.html?lang=en", import.meta.url);
+  await page.goto(standalone.href);
+  await page.locator("#lidarButton").click();
+  const obj = await page.evaluate(() => window.EasyHomeCore.sampleLidarObj());
+  await page.locator("#lidarFile").setInputFiles({ name: "offline.obj", mimeType: "text/plain", buffer: Buffer.from(obj) });
+  await expect(page.locator("#lidarImportNew")).toBeEnabled();
+  await page.locator("#lidarImportNew").click();
+  await expect(page.locator("#lidarDialog")).toBeHidden();
+  await expect.poll(async () => (await activeData(page))?.walls.length).toBe(5);
+  expect(remote).toEqual([]);
 });
 
 test("LiDAR scan import: sample OBJ extraction, RoomPlan JSON, binary USDZ notice, and WebXR AR capture", async ({ page }, info) => {

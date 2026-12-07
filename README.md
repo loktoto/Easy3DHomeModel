@@ -4,7 +4,7 @@
 
 **Plan your home, not your subscription.**
 
-Free, open-source 2D floor planning and 3D home design. Measure your space, arrange furniture, check clearances and estimate renovation costs — right in your browser.
+Free, open-source 2D floor planning and 3D home design — from real measurements to furniture layouts and renovation budgets.
 
 **No sign-up · No installation · No paid feature tiers · Local-first**
 
@@ -14,9 +14,7 @@ Free, open-source 2D floor planning and 3D home design. Measure your space, arra
 [User guide](docs/USER_GUIDE.md) · [繁體中文教學](docs/USER_GUIDE.zh-Hant.md) · [Features](#from-a-rough-sketch-to-a-measured-plan) · [Developer guide](docs/DEVELOPMENT.md) · [Support](#support-the-project)
 
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Build](https://github.com/loktoto/Easy3DHomeModel/actions/workflows/site.yml/badge.svg)](https://github.com/loktoto/Easy3DHomeModel/actions/workflows/site.yml)
-[![Browser tests](https://github.com/loktoto/Easy3DHomeModel/actions/workflows/e2e.yml/badge.svg)](https://github.com/loktoto/Easy3DHomeModel/actions/workflows/e2e.yml)
-[![Release](https://img.shields.io/github/v/release/loktoto/Easy3DHomeModel)](https://github.com/loktoto/Easy3DHomeModel/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/loktoto/Easy3DHomeModel)](https://github.com/loktoto/Easy3DHomeModel/releases/latest)
 
 <img src="evidence/v1.1.0-two-floor-3d.png" alt="Actual 3D editor showing a two-floor home" width="900">
 
@@ -26,25 +24,21 @@ Free, open-source 2D floor planning and 3D home design. Measure your space, arra
 
 ## Why Easy3DHome?
 
-| Your goal | What makes Easy3DHome useful |
-| --- | --- |
-| **Design without paying for upgrades** | Up to five floors, dimensioned plans, high-resolution PNG, scaled PDF printing and budget tools are part of the free editor. |
-| **Start immediately** | Open the web app without an account or installation. The downloadable editor also runs locally. |
-| **Keep control of your plans** | Local autosave and portable JSON backups; no cloud account required for the core editor. |
-| **Measure before buying** | Trace and calibrate a floor plan, enter real furniture dimensions and check approximate collisions and clearances. |
-| **Plan the renovation, not just the picture** | Combine room design, shopping lists, renovation budgets and printable reports in one workflow. |
-| **Take the tool anywhere** | Self-contained HTML includes the editor's CSS, scripts and artwork; keep a copy for offline work or self-host under MIT. |
+- **Free by design:** plan up to five floors, arrange furniture, export PNGs, print scaled PDFs and estimate renovation costs without paid feature tiers.
+- **Ready to use:** open the browser editor or download a self-contained HTML file. No account or installation is required for the core editor.
+- **Your plans stay yours:** local autosave and editable JSON backups let you move your work between devices.
+- **Measure before you buy:** calibrate an existing plan, enter furniture dimensions, import supported scans or use a compatible laser meter.
+- **Plan beyond the picture:** check approximate clearances, build a shopping list and estimate renovation costs.
+- **Open and portable:** MIT-licensed source, self-hosting and optional cloud integration.
 
-[Open the free planner](https://easy3dhome.pages.dev/)
+[Start designing for free](https://easy3dhome.pages.dev/)
 
 ## Start designing
 
-| Online | Offline |
-| --- | --- |
-| [Open Easy3DHome](https://easy3dhome.pages.dev/) | [Download the release ZIP](https://github.com/loktoto/Easy3DHomeModel/releases/latest/download/Easy3DHome-offline.zip) |
-| Use a modern browser. No account required. | Extract the entire folder, then open `index.html`. |
+- **Online:** [Open Easy3DHome](https://easy3dhome.pages.dev/) in a modern browser.
+- **Offline:** [Download the ZIP](https://github.com/loktoto/Easy3DHomeModel/releases/latest/download/Easy3DHome-offline.zip), extract it, then open `index.html`.
 
-Use the planner at [easy3dhome.pages.dev](https://easy3dhome.pages.dev/) without signing in. The repository is public. Download the [single HTML file](https://github.com/loktoto/Easy3DHomeModel/releases/latest/download/Easy3DHome.html) or the ZIP; the offline editor runs locally without signing in. See [release notes and checksums](https://github.com/loktoto/Easy3DHomeModel/releases/latest). The tagged release, main branch and live site may differ. [Deployment status](https://easy3dhome.pages.dev/version.json). Existing users of the [legacy URL](https://easy-home-3d-open-source.bballinbrowser-loktoto.workers.dev/) should export their projects as JSON there and import them on the new site; browser storage is isolated by origin. The legacy site remains available.
+Use the planner or open the downloaded editor without signing in. [Single HTML download](https://github.com/loktoto/Easy3DHomeModel/releases/latest/download/Easy3DHome.html) · [Versioned release and checksums](https://github.com/loktoto/Easy3DHomeModel/releases/latest). The tagged download, main and deployed revision may differ. If you saved a plan on the [legacy site](https://easy-home-3d-open-source.bballinbrowser-loktoto.workers.dev/), export it as JSON there and import it on the current site. [Deployment status](https://easy3dhome.pages.dev/version.json).
 
 ## From a rough sketch to a measured plan
 
@@ -52,25 +46,30 @@ Use the planner at [easy3dhome.pages.dev](https://easy3dhome.pages.dev/) without
 
 ### Editing and exports
 
-| | |
-| --- | --- |
-| **Draw in 2D** — rooms, walls, doors and windows | **Explore in 3D** — rotate and inspect your layout |
-| **Use real dimensions** — edit sizes and positions | **Arrange furniture** — move, rotate, lock and duplicate |
-| **Build multiple floors** — up to five levels | **Start faster** — home wizard and design templates |
-| **Save your work** — local autosave and JSON backups | **Share a picture** — high-resolution PNG export |
-| **Trace an existing plan** — calibrate an image with a known distance | **Print a plan** — scaled PDF and optional report branding |
-| **Estimate costs** — furniture shopping list and renovation budget | **Manage projects** — client details and local version history |
-| **Bluetooth laser metering** — Leica DISTO, Bosch GLM, BLE & HID input | **LiDAR scan import** — iPhone/iPad Pro OBJ, PLY, GLB, USDA, USDZ, RoomPlan JSON & WebXR AR |
-| **Check your layout** — clearance and collision warnings | **Plan annotations** — area estimates, north arrow, scale and openings |
-| **Choose your preferences** — light/dark themes and m/cm/mm/ft-in units | **Work in your language** — nine editor language options (six in beta) |
+- **Draw in 2D** — rooms, walls, doors and windows
+- **Explore in 3D** — rotate and inspect your layout
+- **Use real dimensions** — edit sizes and positions
+- **Arrange furniture** — move, rotate, lock and duplicate
+- **Build multiple floors** — up to five levels
+- **Start faster** — home wizard and design templates
+- **Save your work** — local autosave and JSON backups
+- **Share a picture** — high-resolution PNG export
+- **Trace an existing plan** — calibrate an image with a known distance
+- **Print a plan** — scaled PDF and optional report branding
+- **Estimate costs** — furniture shopping list and renovation budget
+- **Manage projects** — client details and local version history
+- **Laser metering** — Bluetooth LE profiles, keyboard mode and manual entry
+- **LiDAR scan import** — turn exports from your iPhone or iPad into editable plans
+- **Check your layout** — clearance and collision warnings
+- **Plan annotations** — area estimates, north arrow, scale and openings
+- **Choose your preferences** — light/dark themes and m/cm/mm/ft-in units
+- **Work in your language** — nine editor language options (six in beta)
 
 <img src="evidence/v1.1.0-ground-floor-2d.png" alt="Actual dimensioned 2D floor plan with furniture" width="900">
 
 *Actual v1.1.0 ground-floor example from the same synthetic layout. [See testing evidence and current CI results](docs/TESTING.md).*
 
 **Languages:** English · 繁體中文 · 简体中文 · Español (beta) · 日本語 (beta) · Deutsch (beta) · Français (beta) · 한국어 (beta) · Português (beta). See [landing pages](welcome/README.md).
-
-Sensor features depend on compatible hardware, file formats and browser capabilities; scan import is not a guarantee of automatic or survey-grade reconstruction.
 
 ## Your first room, in three steps
 
@@ -80,32 +79,34 @@ Sensor features depend on compatible hardware, file formats and browser capabili
 
 [Read the beginner guide →](docs/USER_GUIDE.md)
 
+## Start from a real room
+
+**Use a laser meter.** Open **Bluetooth Meter** in Chrome or Edge and take a reading with a compatible meter. Assign it to a wall, furniture, an opening or a trace calibration. On iPhone and iPad, use your meter's keyboard mode if it has one, or enter the reading.
+
+**Bring in an iPhone LiDAR scan.** Export a RoomPlan JSON or a metric OBJ, PLY, or GLB from your scanning app. Open **LiDAR Scan** to preview the walls and create a project. Try **Load Sample LiDAR Scan** with no equipment. Scans are processed on your device. [Supported formats and device setup](docs/USER_GUIDE.md#measure-and-import-a-real-room).
+
+<img src="evidence/v1.2.0-sample-scan-3d.png" alt="Example scan imported as an editable room with five walls and a doorway" width="900">
+
+*Built-in sample scan after import, shown in the 3D editor.*
+
 ## Free and open source. Always.
 
 Easy3DHome is licensed under [MIT](LICENSE). There are no paid feature tiers or subscription requirements. The local editor works without an account, and your plans stay in your browser by default.
 
 Optional cloud sync, sharing and version history are available for [self-hosted setups](docs/CLOUD_SETUP.md). They are disabled in the public build until configured. [See the roadmap](https://github.com/loktoto/Easy3DHomeModel/issues).
 
-## Built to be understood, tested and self-hosted
+## Engineering and quality
 
-| Layer | Implementation |
-| --- | --- |
-| Editor | Native HTML, CSS and JavaScript; no npm runtime dependencies |
-| Geometry and rendering | Dedicated geometry/data model and Canvas 2D + perspective 3D renderer |
-| Persistence | Browser storage and portable JSON; optional Supabase/PostgreSQL backend |
-| Distribution | Python build tools, self-contained HTML and ZIP, allow-listed Cloudflare Pages deployment |
-| Quality | Node.js unit tests, Playwright desktop Chromium and emulated mobile WebKit, GitHub Actions, screenshots and traces |
-| Internationalization | Nine language options, localized landing pages and locale regression tests |
+- **Editor:** native HTML, CSS and JavaScript; no npm runtime dependencies.
+- **Rendering:** dedicated geometry and Canvas 2D / perspective 3D renderer.
+- **Data:** browser storage, JSON backups and optional self-hosted Supabase/PostgreSQL.
+- **Distribution:** Python packaging, standalone HTML, ZIP, allow-listed Cloudflare deployment and SHA-256 release checksums.
+- **Testing:** Node.js unit tests, Playwright desktop Chromium and emulated mobile WebKit, GitHub Actions, screenshots and traces.
+- **Languages:** nine editor options and localized landing pages; six editor languages remain beta.
 
-```mermaid
-flowchart LR
-  A[Editor UI] --> B[Geometry and project model]
-  B --> C[2D and 3D canvas]
-  B --> D[Local storage and JSON]
-  B -. optional .-> E[Self-hosted cloud]
-```
+Editor UI → geometry/project model → Canvas rendering, local storage and optional cloud.
 
-The core editor does not require a cloud backend. The optional cloud services require configuration; the public build is local-first. [Architecture and setup](docs/DEVELOPMENT.md) · [Repository map](docs/REPOSITORY_MAP.md) · [Test suite](tests/README.md) · [Live CI](https://github.com/loktoto/Easy3DHomeModel/actions)
+[Architecture and setup](docs/DEVELOPMENT.md) · [Repository map](docs/REPOSITORY_MAP.md) · [Test suite](tests/README.md) · [CI](https://github.com/loktoto/Easy3DHomeModel/actions)
 
 ## Support the project
 
@@ -117,18 +118,16 @@ If Easy3DHome is useful, a star, bug report, translation or contribution is appr
 
 ## Need help?
 
-| I want to… | Go here |
-| --- | --- |
-| Learn the editor | [User guide](docs/USER_GUIDE.md) · [繁體中文](docs/USER_GUIDE.zh-Hant.md) |
-| Fix a problem | [FAQ and troubleshooting](docs/USER_GUIDE.md#troubleshooting-and-faq) |
-| Report a bug or request a feature | [Get help on GitHub](https://github.com/loktoto/Easy3DHomeModel/issues/new/choose) |
-| Build, self-host or contribute | [Developer guide](docs/DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md) |
-| Browse the source | [Repository map](docs/REPOSITORY_MAP.md) |
-| Find versioned downloads | [Releases](https://github.com/loktoto/Easy3DHomeModel/releases) |
-| Maintain or publish releases | [Maintainer documentation](docs/maintainers/README.md) · [Release guide](docs/RELEASING.md) |
-| Check project quality | [Testing](docs/TESTING.md) · [CI](https://github.com/loktoto/Easy3DHomeModel/actions) |
+- **Learn the editor:** [User guide](docs/USER_GUIDE.md) · [繁體中文](docs/USER_GUIDE.zh-Hant.md)
+- **Fix a problem:** [FAQ and troubleshooting](docs/USER_GUIDE.md#troubleshooting-and-faq)
+- **Report a bug or request a feature:** [Get help on GitHub](https://github.com/loktoto/Easy3DHomeModel/issues/new/choose)
+- **Build, self-host or contribute:** [Developer guide](docs/DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md)
+- **Browse the source:** [Repository map](docs/REPOSITORY_MAP.md)
+- **Find versioned downloads:** [Releases](https://github.com/loktoto/Easy3DHomeModel/releases)
+- **Maintain the project:** [Maintainer guide](docs/maintainers/README.md)
+- **Check project quality:** [Testing](docs/TESTING.md) · [CI](https://github.com/loktoto/Easy3DHomeModel/actions)
 
-**Privacy:** Export JSON backups regularly. Clearing browser data can erase local plans. **Accuracy:** This is a planning aid, not certified CAD, construction or structural advice. Verify measurements on site.
+**Privacy:** Export JSON backups regularly. Clearing browser data can erase local plans. **Accuracy:** This is a planning aid, not certified construction or structural advice. Verify measurements on site.
 
 ---
 
