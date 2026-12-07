@@ -670,7 +670,7 @@ function renderInspector(){
    '<div class="plan-counts">'+row(t("樓層"),m.floorCount+t(" 層 · 目前 ")+floorLabel(ui.floor))+row(t("牆身"),m.walls.length)+row(t("門窗"),m.openings.length)+row(t("傢俬"),m.furniture.length)+row(t("量度線"),m.measurements.length)+'</div>';
   if(starting)box.firstElementChild.append(...templates.map(templateButton));
   box.insertAdjacentHTML("beforeend",'<p class="tip">'+t("Select a wall, opening, or piece of furniture to edit its dimensions here.")+'</p>'+
-   action("furniture","sofa","新增傢俬")+action("trace","wall","描繪平面圖")+action("projects","layers","開啟／管理專案")+
+   action("furniture","sofa","新增傢俬")+action("bluetooth","bluetooth","藍牙測距儀")+action("lidar","lidar","LiDAR 空間掃描")+action("trace","wall","描繪平面圖")+action("projects","layers","開啟／管理專案")+
    (starting?'':action("stats","ruler","圖則資料")+action("check","check","檢查")));
   return;
  }
@@ -825,8 +825,8 @@ function restoreTraceAfterFailedUpload(){
  const restore=()=>{traceSource=img;const c=$("tracePreview");c.width=Math.min(900,img.naturalWidth);c.height=Math.round(c.width*img.naturalHeight/img.naturalWidth);paintTracePreview();};
  if(img.complete&&img.naturalWidth)restore();else img.addEventListener("load",restore,{once:true});
 }
-async function loadTrace(e){
- const file=e.target.files?.[0];if(!file)return;traceDraft=null;traceSource=null;tracePoints=[];$("traceApply").disabled=true;
+async function loadTraceFile(file){
+ traceDraft=null;traceSource=null;tracePoints=[];$("traceApply").disabled=true;
  if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>10000000){restoreTraceAfterFailedUpload();return;}
  let bytes;try{bytes=await file.arrayBuffer();}catch{restoreTraceAfterFailedUpload();return;}
  if(!G.imageLooksComplete(bytes,file.type)){restoreTraceAfterFailedUpload();return;}
@@ -835,12 +835,417 @@ async function loadTrace(e){
  const data=c.toDataURL("image/jpeg",.72);if(data.length>450000)throw Error("size");traceDraft={data};traceSource=c;const p=$("tracePreview");p.width=Math.min(900,c.width);p.height=Math.round(p.width*c.height/c.width);paintTracePreview();$("traceStatus").textContent=t("請點選兩個不同位置");
  }catch(err){restoreTraceAfterFailedUpload();}finally{URL.revokeObjectURL(url);}
 }
+async function loadTrace(e){
+ const file=e.target.files?.[0];if(!file)return;
+ return loadTraceFile(file);
+}
 function selectTracePoint(e){if(!traceDraft)return;const c=$("tracePreview"),r=c.getBoundingClientRect();if(tracePoints.length===2)tracePoints=[];tracePoints.push({x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height});paintTracePreview();const ready=tracePoints.length===2&&Math.hypot(tracePoints[0].x-tracePoints[1].x,tracePoints[0].y-tracePoints[1].y)>=2;$("traceApply").disabled=!ready;$("traceStatus").textContent=t(ready?"比例校準完成":"請點選兩個不同位置");}
 function applyTrace(){if(!validateTraceFields())return;const x=Number($("traceX").value),y=Number($("traceY").value),opacity=Number($("traceOpacity").value)/100;let q;
  if(traceDraft&&tracePoints.length===2){const distance=Number($("traceDistance").value),c=$("tracePreview"),d=Math.hypot(tracePoints[0].x-tracePoints[1].x,tracePoints[0].y-tracePoints[1].y);if(!(distance>=.01&&distance<=1000&&d>=2)){$("traceStatus").textContent=t("請點選兩個不同位置");return;}const s=distance/d;q={floor:ui.floor,data:traceDraft.data,w:c.width*s,h:c.height*s,x:x-tracePoints[0].x*s,y:y-tracePoints[0].y*s,opacity};}else if(traceExisting)q={...traceExisting,x,y,opacity};else return;
  if(Math.abs(q.x)>1000||Math.abs(q.y)>1000){$("traceStatus").textContent=t("Check trace distance, opacity and offsets. Values are outside the allowed range or missing.");return;}
  const cleaned=G.cleanTraces([q],model().floorCount);if(!cleaned.length){$("traceStatus").textContent=t("圖片尺寸超出限制");return;}commit(()=>{model().traces=G.cleanTraces([...(model().traces||[]).filter(q=>q.floor!==ui.floor),...cleaned],model().floorCount);});$("traceDialog").close();ui.mode="2d";fit();refresh();toast(t("已載入描繪圖片"));
 }
+// Bluetooth laser meter & LiDAR scan / WebXR AR integration
+const isIOSDevice=()=>/iPad|iPhone|iPod/.test(navigator.userAgent||"")||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const btState={device:null,server:null,chars:[],commandChar:null,boschChar:null,readings:[],latest:null,chainPoint:null,chainStart:null,chainCount:0};
+function updateBtCapabilities(){
+ const hasBle=!!(navigator.bluetooth&&typeof navigator.bluetooth.requestDevice==="function");
+ const banner=$("btCapBanner");
+ if(hasBle&&window.isSecureContext){
+  banner.className="sensor-banner";
+  banner.textContent=t("Web Bluetooth 已就緒：可連接 Leica DISTO、Bosch GLM／PLR 或 BLE 測距儀；亦可用藍牙鍵盤模式直接輸入。");
+  $("btConnect").disabled=false;
+ }else if(!window.isSecureContext){
+  banner.className="sensor-banner warn";
+  banner.textContent=t("目前非 HTTPS 安全環境，瀏覽器已停用 Web Bluetooth。仍可使用下方鍵盤模式或手動輸入讀數。");
+  $("btConnect").disabled=true;
+ }else if(isIOSDevice()){
+  banner.className="sensor-banner warn";
+  banner.textContent=t("iPhone／iPad Safari 未開放 Web Bluetooth；請使用藍牙測距儀的鍵盤（HID）模式直接輸入下方欄位、貼上讀數，或以 Bluefy／WebBLE 瀏覽器開啟以連接 GATT。");
+  $("btConnect").disabled=true;
+ }else{
+  banner.className="sensor-banner warn";
+  banner.textContent=t("此瀏覽器不支援 Web Bluetooth（建議使用 Chrome／Edge，或透過下方藍牙鍵盤模式與手動輸入）。");
+  $("btConnect").disabled=true;
+ }
+}
+function syncBtChainUI(){
+ const isChain=$("btApplyTarget").value==="chain-wall";
+ $("btChainBox").hidden=!isChain;
+ const pt=btState.chainPoint;
+ $("btChainInfo").value=pt?"("+G.round(pt.x,2).toFixed(2)+", "+G.round(pt.y,2).toFixed(2)+")":"(0.00, 0.00)";
+ $("btChainClose").disabled=!(btState.chainStart&&btState.chainPoint&&btState.chainCount>=2&&G.length(btState.chainStart,btState.chainPoint)>=.1);
+}
+function renderBluetoothLog(){
+ const latest=btState.latest;
+ $("btLatestValue").textContent=latest?fmt(latest.meters):"—";
+ $("btLatestMeta").textContent=latest?G.round(latest.meters,3)+" m · "+latest.source+(latest.format?" ("+latest.format+")":""):"";
+ $("btApplyNow").disabled=!latest;
+ const box=$("btHistory");box.replaceChildren();
+ if(!btState.readings.length){const p=document.createElement("p");p.className="muted";p.textContent=t("尚未有量度讀數");box.append(p);return;}
+ for(const item of btState.readings){
+  const row=document.createElement("div");row.className="project-item";
+  const txt=document.createElement("div");txt.className="project-text";
+  const title=document.createElement("strong");title.textContent=fmt(item.meters);
+  const sub=document.createElement("small");sub.textContent=item.source+" · "+G.round(item.meters,3)+" m · "+item.at.slice(11,19);
+  txt.append(title,sub);
+  const btns=document.createElement("div");btns.className="buttons";
+  const apply=document.createElement("button");apply.type="button";apply.textContent=t("套用讀數");
+  apply.onclick=()=>{btState.latest=item;renderBluetoothLog();applyBluetoothReading(item.meters);};
+  btns.append(apply);row.append(txt,btns);box.append(row);
+ }
+}
+function applyBluetoothReading(meters){
+ if(!Number.isFinite(meters)||meters<.01||meters>1000)return false;
+ const target=$("btApplyTarget").value;
+ try{
+  if(target==="trace-distance"){
+   $("traceDistance").value=String(G.round(meters,4));
+   toast(t("已將藍牙讀數填入平面圖校準距離：")+fmt(meters));
+   return true;
+  }
+  if(target==="measure-line"){
+   if(!objectCapacity("measurements"))return false;
+   const center=R.toWorld({x:canvas.clientWidth/2,y:canvas.clientHeight/2},ui.view,canvas.clientWidth,canvas.clientHeight);
+   const mLine={id:G.uid(),a:G.point(G.round(center.x-meters/2,3),G.round(center.y,3)),b:G.point(G.round(center.x+meters/2,3),G.round(center.y,3)),floor:ui.floor};
+   commit(()=>model().measurements.push(mLine));
+   setSelection("measurement",mLine.id,false);refresh();
+   toast(t("已建立量度線：")+fmt(meters));
+   return true;
+  }
+  if(target==="chain-wall"){
+   if(meters<.1){toast(t("牆最少需要 0.1 米"));return false;}
+   if(!objectCapacity("walls"))return false;
+   if(!btState.chainPoint){
+    const b=floorWallBounds(model(),ui.floor);
+    const start=b?G.point(G.round(b.maxX+1,2),G.round(b.minY,2)):G.point(0,0);
+    btState.chainStart=start;btState.chainPoint=start;btState.chainCount=0;
+   }
+   const deg=Number($("btChainAngle").value)||0,rad=deg*Math.PI/180;
+   const a=btState.chainPoint;
+   const bPt=G.point(G.clamp(G.round(a.x+Math.cos(rad)*meters,3),-1000,1000),G.clamp(G.round(a.y+Math.sin(rad)*meters,3),-1000,1000));
+   const w=G.wall([a.x,a.y],[bPt.x,bPt.y],{height:model().wallHeight,thickness:model().wallThickness,floor:ui.floor});
+   commit(()=>model().walls.push(w));
+   btState.chainPoint=bPt;btState.chainCount++;
+   if($("btChainAutoTurn").checked)$("btChainAngle").value=String((deg+90)%360);
+   syncBtChainUI();fit();refresh();
+   toast(t("已建牆：")+fmt(meters));
+   return true;
+  }
+  const obj=getObject();
+  if(!obj||!ui.selected){toast(t("請先選取牆身、門窗或傢俬，或改用「連續建牆」模式"));return false;}
+  if(target==="selected-auto"){
+   if(ui.selected.kind==="wall")editNumber("length",G.unitValue(meters,unit));
+   else if(ui.selected.kind==="opening")editNumber("width",G.unitValue(meters,unit));
+   else if(ui.selected.kind==="furniture")editNumber("w",G.unitValue(meters,unit));
+   else{
+    const len=G.length(obj.a,obj.b)||1,ux=(obj.b.x-obj.a.x)/len,uy=(obj.b.y-obj.a.y)/len;
+    commit(()=>{obj.b=G.point(G.round(obj.a.x+ux*meters,3),G.round(obj.a.y+uy*meters,3));});
+   }
+   refresh();toast(t("已套用尺寸：")+fmt(meters));return true;
+  }
+  if(["furniture-w","furniture-d","furniture-h"].includes(target)){
+   if(ui.selected.kind!=="furniture"){toast(t("請先選取一件傢俬"));return false;}
+   editNumber(target.split("-")[1],G.unitValue(meters,unit));refresh();toast(t("已套用尺寸：")+fmt(meters));return true;
+  }
+  if(target==="opening-width"){
+   if(ui.selected.kind!=="opening"){toast(t("請先選取門或窗"));return false;}
+   editNumber("width",G.unitValue(meters,unit));refresh();toast(t("已套用尺寸：")+fmt(meters));return true;
+  }
+ }catch(err){toast(err.message);return false;}
+ return false;
+}
+function closeBluetoothChain(){
+ if(!btState.chainStart||!btState.chainPoint||btState.chainCount<2)return;
+ if(G.length(btState.chainPoint,btState.chainStart)<.1)return;
+ if(!objectCapacity("walls"))return;
+ const w=G.wall([btState.chainPoint.x,btState.chainPoint.y],[btState.chainStart.x,btState.chainStart.y],{height:model().wallHeight,thickness:model().wallThickness,floor:ui.floor});
+ commit(()=>model().walls.push(w));
+ resetBluetoothChain();fit();refresh();toast(t("已封閉房間輪廓；可加門窗及傢俬"));
+}
+function resetBluetoothChain(){btState.chainStart=null;btState.chainPoint=null;btState.chainCount=0;syncBtChainUI();}
+function recordBluetoothReading(meters,source="BLE",format="",raw=""){
+ const entry={id:G.uid(),meters:G.round(meters,4),source,format,raw,at:new Date().toISOString()};
+ btState.latest=entry;btState.readings.unshift(entry);if(btState.readings.length>25)btState.readings.length=25;
+ renderBluetoothLog();
+ if($("btAutoApply").checked)applyBluetoothReading(entry.meters);
+}
+function addManualBluetoothReading(){
+ const input=$("btQuickInput"),parsed=G.parseBluetoothText(input.value,unit);
+ if(!parsed){$("btStatus").textContent=t("無法辨識讀數，請輸入有效長度（例如 3.45 m、345 cm 或 11' 4\"）");return;}
+ input.value="";$("btStatus").textContent=t("已記錄讀數：")+fmt(parsed.meters);
+ recordBluetoothReading(parsed.meters,"HID",parsed.format,parsed.raw);
+}
+function onBluetoothNotification(e){
+ const ch=e.target;
+ const parsed=G.parseBluetoothPayload(ch.value,{uuid:ch.uuid,protocol:$("btProtocol").value,defaultUnit:unit});
+ if(!parsed)return;
+ $("btStatus").textContent=t("已接收藍牙讀數：")+fmt(parsed.meters);
+ recordBluetoothReading(parsed.meters,"BLE",parsed.format,parsed.raw);
+}
+function resetBluetoothUI(message){
+ btState.server=null;btState.chars=[];btState.commandChar=null;btState.boschChar=null;
+ $("btConnect").hidden=false;$("btDisconnect").hidden=true;$("btTrigger").hidden=true;
+ $("btStatus").textContent=message||t("尚未連線");
+}
+async function disconnectBluetooth(){
+ for(const ch of btState.chars){try{ch.removeEventListener("characteristicvaluechanged",onBluetoothNotification);await ch.stopNotifications();}catch{}}
+ try{if(btState.device?.gatt?.connected)btState.device.gatt.disconnect();}catch{}
+ btState.device=null;resetBluetoothUI(t("已中斷藍牙連線"));
+}
+async function triggerBluetoothShot(){
+ try{
+  if(btState.commandChar){await btState.commandChar.writeValue(new Uint8Array([G.BLUETOOTH_PROFILES.leica.triggerByte]));return;}
+  if(btState.boschChar){await btState.boschChar.writeValue(new Uint8Array(G.BLUETOOTH_PROFILES.bosch.autoSyncFrame));}
+ }catch(err){$("btStatus").textContent=t("藍牙指令失敗：")+err.message;}
+}
+async function connectBluetooth(){
+ if(!(navigator.bluetooth&&typeof navigator.bluetooth.requestDevice==="function")){updateBtCapabilities();return;}
+ try{
+  $("btStatus").textContent=t("正在搜尋藍牙測距儀…");
+  const device=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:G.BLUETOOTH_PROFILES.optionalServices});
+  btState.device=device;
+  device.addEventListener("gattserverdisconnected",()=>resetBluetoothUI(t("藍牙測距儀已中斷連線")),{once:true});
+  const server=await device.gatt.connect();
+  btState.server=server;btState.chars=[];btState.commandChar=null;btState.boschChar=null;
+  const services=await server.getPrimaryServices();
+  for(const svc of services){
+   let chars=[];try{chars=await svc.getCharacteristics();}catch{continue;}
+   for(const c of chars){
+    const u=String(c.uuid||"").toLowerCase();
+    if(u.includes("3ab10109")&&(c.properties.write||c.properties.writeWithoutResponse))btState.commandChar=c;
+    if(u.includes("02a6c0d1")&&(c.properties.write||c.properties.writeWithoutResponse))btState.boschChar=c;
+    if(c.properties.notify||c.properties.indicate){
+     try{c.addEventListener("characteristicvaluechanged",onBluetoothNotification);await c.startNotifications();btState.chars.push(c);}catch{}
+    }
+   }
+  }
+  if(btState.boschChar){try{await btState.boschChar.writeValue(new Uint8Array(G.BLUETOOTH_PROFILES.bosch.autoSyncFrame));}catch{}}
+  $("btConnect").hidden=true;$("btDisconnect").hidden=false;$("btTrigger").hidden=!(btState.commandChar||btState.boschChar);
+  $("btStatus").textContent=t("已連線：")+(device.name||t("藍牙測距儀"))+" ("+btState.chars.length+" "+t("個監聽通道")+")";
+ }catch(err){
+  if(err?.name==="NotFoundError")$("btStatus").textContent=t("已取消選擇裝置");
+  else $("btStatus").textContent=t("藍牙連線失敗：")+(err?.message||err);
+ }
+}
+function showBluetooth(){
+ if($("projectsDialog").open)$("projectsDialog").close();
+ updateBtCapabilities();syncBtChainUI();renderBluetoothLog();
+ showDialog("bluetoothDialog");
+}
+
+const lidarState={scan:null,extracted:null,filename:"",xrSession:null,xrRefSpace:null,xrHitSource:null,xrPoints:[],lastHitPos:null,gl:null};
+async function updateLidarCapabilities(){
+ const banner=$("lidarCapBanner"),xrBtn=$("lidarStartXr");
+ let xrReady=false;
+ if(navigator.xr&&window.isSecureContext&&typeof navigator.xr.isSessionSupported==="function"){
+  try{xrReady=await navigator.xr.isSessionSupported("immersive-ar");}catch{xrReady=false;}
+ }
+ xrBtn.disabled=!xrReady;
+ if(xrReady){
+  banner.className="sensor-banner";
+  banner.textContent=t("此裝置支援 WebXR AR 實景測繪，亦支援直接匯入 iPhone／iPad Pro LiDAR 掃描檔案（OBJ / PLY / GLB / USDA / USDZ / JSON）。");
+ }else if(isIOSDevice()){
+  banner.className="sensor-banner warn";
+  banner.textContent=t("iPhone／iPad Pro LiDAR：請從 Polycam、Scaniverse、3d Scanner App 或 Apple RoomPlan 匯入 3D 掃描檔案，或使用「相機拍照描圖」。Safari 本身未向網頁開放 ARKit LiDAR。");
+ }else{
+  banner.className="sensor-banner";
+  banner.textContent=t("可匯入 iPhone LiDAR／3D 掃描檔案（OBJ / PLY / GLB / STL / XYZ / USDA / USDZ / RoomPlan JSON），或點擊「載入示範 LiDAR 掃描」立即體驗。");
+ }
+}
+function paintLidarPreview(){
+ const c=$("lidarPreview"),ctx=c.getContext("2d");
+ c.width=640;c.height=360;
+ const isLight=document.documentElement.dataset.theme==="light";
+ ctx.fillStyle=isLight?"#f3f6f1":"#0a1320";ctx.fillRect(0,0,c.width,c.height);
+ const res=lidarState.extracted;
+ if(!res||!res.walls.length){
+  ctx.fillStyle=isLight?"#576e67":"#7186a2";ctx.font="600 13px system-ui,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText(t("選擇 3D 掃描檔案或載入示範掃描以預覽提取結果"),c.width/2,c.height/2);return;
+ }
+ const b=res.bounds,pad=34,scale=Math.min((c.width-pad*2)/Math.max(.5,b.width),(c.height-pad*2)/Math.max(.5,b.height));
+ const sx=x=>c.width/2+(x-b.cx)*scale,sy=y=>c.height/2+(y-b.cy)*scale;
+ const pts=res.previewPoints||[];
+ ctx.fillStyle=isLight?"rgba(17,104,90,.28)":"rgba(99,200,255,.36)";
+ for(let i=0;i<pts.length;i+=2)ctx.fillRect(sx(pts[i])-1,sy(pts[i+1])-1,2.2,2.2);
+ ctx.strokeStyle=isLight?"#11685a":"#4fe3c1";ctx.lineWidth=4;ctx.lineCap="round";
+ for(const w of res.walls){ctx.beginPath();ctx.moveTo(sx(w.a.x),sy(w.a.y));ctx.lineTo(sx(w.b.x),sy(w.b.y));ctx.stroke();}
+ for(const o of res.openings||[]){
+  const w=res.walls.find(v=>v.id===o.wallId);if(!w)continue;const len=G.length(w.a,w.b);if(len<.1)continue;
+  const p0=G.lerp(w.a,w.b,(o.offset-o.width/2)/len),p1=G.lerp(w.a,w.b,(o.offset+o.width/2)/len);
+  ctx.strokeStyle=o.type==="window"?"#6ee6ec":"#ebad68";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(sx(p0.x),sy(p0.y));ctx.lineTo(sx(p1.x),sy(p1.y));ctx.stroke();
+ }
+ ctx.strokeStyle=isLight?"rgba(17,104,90,.35)":"rgba(148,183,224,.32)";ctx.lineWidth=1;
+ for(const f of res.furniture||[]){
+  const corners=G.furnitureCorners(f).map(p=>({x:sx(p.x),y:sy(p.y)}));
+  ctx.beginPath();corners.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.stroke();
+ }
+}
+function recomputeLidarPreview(){
+ const setEnabled=ok=>{["lidarImportMerge","lidarImportReplace","lidarImportNew"].forEach(id=>$(id).disabled=!ok);};
+ if(!lidarState.scan){lidarState.extracted=null;$("lidarStats").hidden=true;setEnabled(false);paintLidarPreview();return;}
+ const [sMin,sMax]=$("lidarSliceRange").value.split("-").map(Number);
+ const res=G.extractFloorPlanFromScan(lidarState.scan,{
+  upAxis:$("lidarUpAxis").value,unitScale:$("lidarScale").value,
+  mode:$("lidarExtractMode").value,sliceMin:sMin,sliceMax:sMax,autoAlign:$("lidarAutoAlign").checked
+ });
+ lidarState.extracted=res;
+ if(!res||!res.walls.length){
+  $("lidarStats").hidden=true;setEnabled(false);
+  $("lidarStatus").textContent=t("未能從掃描檔案提取有效牆身，請調整軸向或單位設定");
+  paintLidarPreview();return;
+ }
+ $("lidarStats").hidden=false;
+ $("lidarBounds").textContent=fmt(res.bounds.width)+" × "+fmt(res.bounds.height)+" · H "+fmt(res.wallHeight);
+ $("lidarCounts").textContent=res.walls.length+t(" 幅牆 · ")+res.openings.length+t(" 個門窗 · ")+res.furniture.length+t(" 件傢俬");
+ $("lidarStatus").textContent=(res.stats.structured?t("RoomPlan 結構化資料已載入"):t("已分析 ")+res.stats.sourcePoints+t(" 個 3D 點雲")+" ("+res.dominantAngleDeg+"°)")+(res.stats.fallbackEnvelope?" · "+t("已使用外圍輪廓估算"):"");
+ setEnabled(true);paintLidarPreview();
+}
+async function handleLidarFile(file){
+ if(file.size>50000000){$("lidarStatus").textContent=t("檔案超過 50 MB 限制");return;}
+ lidarState.filename=file.name||"LiDAR Scan";
+ $("lidarStatus").textContent=t("正在解析 3D 掃描…");
+ try{
+  const buf=await file.arrayBuffer(),u=new Uint8Array(buf);
+  let scan=G.parseLidarScan(u,file.name);
+  if(scan?.ok===false&&scan.code==="binary-usdc"){
+   lidarState.scan=null;recomputeLidarPreview();
+   $("lidarStatus").textContent=t("此 USDZ 內含二進位 USDC 幾何；請於 Polycam／Scaniverse／3d Scanner App 匯出 OBJ、PLY、GLB、USDA 或 RoomPlan JSON，即可直接轉為平面圖。");
+   return;
+  }
+  if(!scan||(!scan.capturedRoom&&(!scan.points||scan.points.length<9))){
+   const entries=file.name.toLowerCase().endsWith(".usdz")?G.parseZipEntries(u):[];
+   const compressed=entries.find(e=>/\.(usda|obj|ply|stl|glb|json)$/i.test(e.name)&&e.method===8);
+   if(compressed&&typeof DecompressionStream==="function"){
+    const ds=new DecompressionStream("deflate-raw"),writer=ds.writable.getWriter();
+    writer.write(compressed.bytes);writer.close();
+    const raw=new Uint8Array(await new Response(ds.readable).arrayBuffer());
+    scan=G.parseLidarScan(raw,compressed.name);
+   }
+  }
+  lidarState.scan=scan;recomputeLidarPreview();
+ }catch(err){
+  lidarState.scan=null;recomputeLidarPreview();
+  $("lidarStatus").textContent=t("掃描檔案解析失敗：")+(err?.message||err);
+ }
+}
+function loadSampleLidar(){
+ lidarState.filename="Sample LiDAR Scan";
+ lidarState.scan=G.parseLidarScan(G.sampleLidarObj(),"sample-lidar.obj");
+ recomputeLidarPreview();
+}
+function applyLidarImport(modeName){
+ const res=lidarState.extracted;if(!res||!res.walls.length)return;
+ const wallIdMap=new Map();
+ const walls=res.walls.map(w=>{const id=G.uid();wallIdMap.set(w.id,id);return {...w,id,a:{...w.a},b:{...w.b},floor:modeName==="new"?0:ui.floor};});
+ const openings=(res.openings||[]).filter(o=>wallIdMap.has(o.wallId)).map(o=>({...o,id:G.uid(),wallId:wallIdMap.get(o.wallId),floor:modeName==="new"?0:ui.floor}));
+ const furniture=(res.furniture||[]).map(f=>({...f,id:G.uid(),floor:modeName==="new"?0:ui.floor}));
+ if(modeName==="new"){
+  if(!projectCapacity())return;
+  const m=G.empty(G.clipText(lidarState.filename.replace(/\.[^.]+$/,"")||t("LiDAR 掃描圖則"),80));
+  m.wallHeight=res.wallHeight;m.walls=walls;m.openings=openings;m.furniture=furniture;
+  const p=newProject(G.sanitize(m));state.projects.push(p);state.activeId=p.id;clearUndo();
+  saveNow();$("lidarDialog").close();ui.mode="2d";ui.tool="select";fit();refresh();
+  toast(t("已從 LiDAR 掃描建立專案：")+walls.length+t(" 幅牆"));return;
+ }
+ if(modeName==="merge"){
+  if(!objectCapacity("walls",walls.length)||!objectCapacity("openings",openings.length)||!objectCapacity("furniture",furniture.length))return;
+  const fb=floorWallBounds(model(),ui.floor),dx=fb?G.round(fb.maxX+1,2):0,dy=fb?G.round(fb.minY,2):0;
+  for(const w of walls){w.a.x=G.round(w.a.x+dx,2);w.a.y=G.round(w.a.y+dy,2);w.b.x=G.round(w.b.x+dx,2);w.b.y=G.round(w.b.y+dy,2);}
+  for(const f of furniture){f.x=G.round(f.x+dx,2);f.y=G.round(f.y+dy,2);}
+  commit(()=>{model().walls.push(...walls);model().openings.push(...openings);model().furniture.push(...furniture);});
+ }else{
+  commit(()=>{
+   const m=model(),fl=ui.floor;
+   m.walls=m.walls.filter(v=>(Number(v.floor)||0)!==fl);
+   m.openings=m.openings.filter(v=>(Number(v.floor)||0)!==fl);
+   m.furniture=m.furniture.filter(v=>(Number(v.floor)||0)!==fl);
+   m.measurements=m.measurements.filter(v=>(Number(v.floor)||0)!==fl);
+   if(m.floorCount===1)m.wallHeight=res.wallHeight;
+   m.walls.push(...walls);m.openings.push(...openings);m.furniture.push(...furniture);
+  });
+ }
+ $("lidarDialog").close();ui.mode="2d";ui.tool="select";fit();refresh();
+ toast(t("已匯入 LiDAR 牆身：")+walls.length+t(" 幅牆"));
+}
+function updateXrHud(){
+ const pts=lidarState.xrPoints;
+ $("xrCloseRoom").disabled=pts.length<3;$("xrUndoPoint").disabled=!pts.length;$("xrFinish").disabled=pts.length<2;
+ let distText="";
+ if(pts.length>=2){
+  const last=pts[pts.length-1],prev=pts[pts.length-2];
+  distText=" · "+t("上一牆段")+" "+fmt(Math.hypot(last[0]-prev[0],last[2]-prev[2]));
+ }
+ const live=lidarState.lastHitPos&&pts.length?(" · "+t("即時距離")+" "+fmt(Math.hypot(lidarState.lastHitPos[0]-pts[pts.length-1][0],lidarState.lastHitPos[2]-pts[pts.length-1][2]))):"";
+ $("xrMetrics").textContent=t("已標記牆角：")+pts.length+distText+live;
+}
+async function stopXrSession(){
+ if(lidarState.xrHitSource){try{lidarState.xrHitSource.cancel();}catch{}lidarState.xrHitSource=null;}
+ if(lidarState.xrSession){const s=lidarState.xrSession;lidarState.xrSession=null;try{await s.end();}catch{}}
+ $("xrOverlay").hidden=true;
+}
+function addXrPoint(){
+ if(!lidarState.lastHitPos){$("xrStatus").textContent=t("請對準地面或牆角表面");return;}
+ lidarState.xrPoints.push([...lidarState.lastHitPos]);updateXrHud();
+}
+function undoXrPoint(){lidarState.xrPoints.pop();updateXrHud();}
+function closeXrRoom(){if(lidarState.xrPoints.length>=3){lidarState.xrPoints.push([...lidarState.xrPoints[0]]);finishXrScan();}}
+async function finishXrScan(){
+ const pts=lidarState.xrPoints.slice();
+ await stopXrSession();
+ if(pts.length<2)return;
+ let minX=Infinity,minY=Infinity;
+ const p2=pts.map(p=>{minX=Math.min(minX,p[0]);minY=Math.min(minY,p[2]);return [p[0],p[2]];});
+ const fb=floorWallBounds(model(),ui.floor),ox=fb?G.round(fb.maxX+1,2):0,oy=fb?G.round(fb.minY,2):0;
+ const walls=[];
+ for(let i=0;i<p2.length-1;i++){
+  const a=[G.round(p2[i][0]-minX+ox,2),G.round(p2[i][1]-minY+oy,2)];
+  const b=[G.round(p2[i+1][0]-minX+ox,2),G.round(p2[i+1][1]-minY+oy,2)];
+  if(Math.hypot(b[0]-a[0],b[1]-a[1])>=.1)walls.push(G.wall(a,b,{height:model().wallHeight,thickness:model().wallThickness,floor:ui.floor}));
+ }
+ if(!walls.length||!objectCapacity("walls",walls.length))return;
+ commit(()=>model().walls.push(...walls));
+ if($("lidarDialog").open)$("lidarDialog").close();
+ ui.mode="2d";ui.tool="select";fit();refresh();
+ toast(t("已匯入 AR 掃描牆身：")+walls.length+t(" 幅牆"));
+}
+async function startWebXrScan(){
+ if(!navigator.xr){$("lidarStatus").textContent=t("此瀏覽器不支援 WebXR AR");return;}
+ try{
+  const canvasEl=document.createElement("canvas");
+  const gl=canvasEl.getContext("webgl",{xrCompatible:true});
+  if(!gl)throw new Error("WebGL unavailable");
+  const session=await navigator.xr.requestSession("immersive-ar",{requiredFeatures:["hit-test"],optionalFeatures:["dom-overlay"],domOverlay:{root:$("xrOverlay")}});
+  lidarState.xrSession=session;lidarState.xrPoints=[];lidarState.lastHitPos=null;lidarState.gl=gl;
+  await session.updateRenderState({baseLayer:new XRWebGLLayer(session,gl)});
+  const refSpace=await session.requestReferenceSpace("local");
+  const viewerSpace=await session.requestReferenceSpace("viewer");
+  const hitSource=await session.requestHitTestSource({space:viewerSpace});
+  lidarState.xrRefSpace=refSpace;lidarState.xrHitSource=hitSource;
+  if($("lidarDialog").open)$("lidarDialog").close();
+  $("xrOverlay").hidden=false;$("xrStatus").textContent=t("AR 已啟動：對準牆角按「標記牆角點」");updateXrHud();
+  session.addEventListener("end",()=>stopXrSession(),{once:true});
+  const onFrame=(time,frame)=>{
+   if(!lidarState.xrSession)return;
+   const results=frame.getHitTestResults(hitSource);
+   if(results.length){
+    const pose=results[0].getPose(refSpace);
+    if(pose){const p=pose.transform.position;lidarState.lastHitPos=[p.x,p.y,p.z];$("xrStatus").textContent=t("AR 追蹤正常");updateXrHud();}
+   }else{$("xrStatus").textContent=t("請移動鏡頭掃描地面／牆角");}
+   session.requestAnimationFrame(onFrame);
+  };
+  session.requestAnimationFrame(onFrame);
+ }catch(err){
+  await stopXrSession();
+  $("lidarStatus").textContent=t("未能啟動 WebXR AR：")+(err?.message||err);
+ }
+}
+function showLidar(){
+ if($("projectsDialog").open)$("projectsDialog").close();
+ updateLidarCapabilities();recomputeLidarPreview();
+ showDialog("lidarDialog");
+}
+
 function renderVersions(){const box=$("versionRows");box.replaceChildren();const m=model(),versions=cleanVersions(active().versions);if(!versions.length)box.textContent=t("未有版本");for(const v of versions){const item=document.createElement("div");item.className="project-item";const content=document.createElement("div"),name=document.createElement("strong"),small=document.createElement("small");content.className="project-text";name.textContent=v.label||v.at;const delta=[["牆身",v.data.walls.length-m.walls.length],["門窗",v.data.openings.length-m.openings.length],["傢俬",v.data.furniture.length-m.furniture.length]].map(([k,n])=>t(k)+" "+(n>0?"+":"")+n).join(" · ");small.textContent=v.at.slice(0,16).replace("T"," ")+" · "+t("與目前差異")+": "+delta;content.append(name,small);const b=document.createElement("button");b.textContent=t("還原");b.dataset.restore=v.id;b.onclick=()=>restoreVersion(v.id);item.append(content,b);box.append(item);}}
 function saveVersion(label){const p=active(),v={id:G.uid(),label:G.clipText(label,80),at:new Date().toISOString(),data:JSON.parse(snapshot())},versions=cleanVersions([v,...(p.versions||[])]);if(!versions.some(x=>x.id===v.id)){$("versionStatus").textContent=t("版本大小超出限制，請匯出 JSON。");return false;}const old=p.versions;p.versions=versions;saveNow();if($("saveStatus").classList.contains("error")){p.versions=old;$("versionStatus").textContent=t("版本大小超出限制，請匯出 JSON。");return false;}$("versionStatus").textContent=t("版本已儲存");return true;}
 function restoreVersion(id){const v=cleanVersions(active().versions).find(v=>v.id===id);if(!v||!confirm(t("還原此版本？目前圖則會保留為另一個版本。")))return;if(!saveVersion(t("還原前")))return;const before=snapshot(),name=active().name;active().data=G.sanitize(v.data);model().name=name;ui.floor=G.clamp(ui.floor,0,model().floorCount-1);retainSelection();record(before);saveNow();fit();refresh();renderVersions();$("versionStatus").textContent=t("版本已還原");}
@@ -1020,7 +1425,7 @@ function removeFloor(){
 }
 const themeKey="easy-home-3d:theme:v1",systemTheme=matchMedia("(prefers-color-scheme: dark)");
 let theme="system";try{const v=localStorage.getItem(themeKey);if(["dark","light","system"].includes(v))theme=v;}catch(e){}
-function applyTheme(){document.documentElement.dataset.theme=theme==="system"?(systemTheme.matches?"dark":"light"):theme;$("themeSelect").value=theme;document.querySelector('meta[name="theme-color"]').content=document.documentElement.dataset.theme==="light"?"#ffffff":"#0e1725";if($("inspectorContent").children.length&&!ui.selected)renderInspector();render();}
+function applyTheme(){document.documentElement.dataset.theme=theme==="system"?(systemTheme.matches?"dark":"light"):theme;$("themeSelect").value=theme;document.querySelector('meta[name="theme-color"]').content=document.documentElement.dataset.theme==="light"?"#ffffff":"#0e1725";if($("inspectorContent").children.length&&!ui.selected)renderInspector();if($("lidarDialog").open)paintLidarPreview();render();}
 function setWizardUnits(oldUnit){for(const id of ["homeWidth","homeDepth"]){const input=$(id),m=G.parseUnit(input.value,oldUnit);input.type=unit==="ft-in"?"text":"number";input.inputMode=unit==="ft-in"?"text":"decimal";input.value=G.unitValue(Number.isFinite(m)?m:8,unit);if(unit!=="ft-in"){input.min=G.unitValue(4,unit);input.max=G.unitValue(24,unit);input.step="any";}else{input.removeAttribute("min");input.removeAttribute("max");input.removeAttribute("step");}const label=document.querySelector('label[for="'+id+'"]');label.textContent=label.textContent.replace(/\s*\([^)]*\)$/,"")+" ("+unitLabel()+")";}}
 function updateCatalogUnits(){[...$("furnitureCatalog").querySelectorAll("small")].forEach((el,i)=>{const c=G.catalog[i];if(c)el.textContent=[c.w,c.d,c.h].map(fmt).join(" × ");});}
 function bind(){
@@ -1034,7 +1439,7 @@ function bind(){
  $("northArrow").onpointercancel=()=>{northDrag=null;delete $("planHud").dataset.view;renderPlanHud();};
  $("northArrow").onkeydown=e=>{if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)){e.preventDefault();updatePlanMeta({north:G.cleanPlanMeta(model().planMeta).north+((e.key==="ArrowLeft"||e.key==="ArrowDown")?-5:5)});}};
 
- $("unitSelect").value=unit;setWizardUnits("m");$("unitSelect").onchange=e=>{const old=unit;unit=e.target.value;try{localStorage.setItem(unitKey,unit);}catch(e){}setWizardUnits(old);updateCatalogUnits();refresh();};
+ $("unitSelect").value=unit;setWizardUnits("m");$("unitSelect").onchange=e=>{const old=unit;unit=e.target.value;try{localStorage.setItem(unitKey,unit);}catch(e){}setWizardUnits(old);updateCatalogUnits();if($("bluetoothDialog").open)renderBluetoothLog();if($("lidarDialog").open)recomputeLidarPreview();refresh();};
  $("themeSelect").onchange=e=>{theme=e.target.value;try{localStorage.setItem(themeKey,theme);}catch(e){}applyTheme();};
  systemTheme.addEventListener("change",()=>{if(theme==="system")applyTheme();});applyTheme();
  $("localeSelect").addEventListener("change",e=>{saveNow();if($("saveStatus").classList.contains("error")){e.target.value=window.EasyHomeI18n.locale;return;}const url=new URL(location.href);url.searchParams.set("lang",e.target.value);location.replace(url.href);});
@@ -1063,6 +1468,23 @@ function bind(){
  $("versionsButton").onclick=showVersions;$("versionSave").onclick=()=>{if(saveVersion($("versionName").value.trim()||new Date().toISOString())){$("versionName").value="";renderVersions();}};
  for(const id of traceFields)$(id).addEventListener("input",()=>{const field=$(id);if(field.hasAttribute("aria-invalid")&&field.checkValidity()&&field.value.trim()!=="")field.removeAttribute("aria-invalid");});
  $("traceButton").onclick=showTrace;$("traceFile").onchange=loadTrace;$("tracePreview").onclick=selectTracePoint;$("traceApply").onclick=applyTrace;$("traceRemove").onclick=()=>{commit(()=>{model().traces=(model().traces||[]).filter(q=>q.floor!==ui.floor);});$("traceDialog").close();refresh();toast(t("已移除描繪圖片"));};
+ $("bluetoothButton").onclick=showBluetooth;$("projectBluetoothButton").onclick=showBluetooth;
+ $("btConnect").onclick=connectBluetooth;$("btDisconnect").onclick=disconnectBluetooth;$("btTrigger").onclick=triggerBluetoothShot;
+ $("btApplyNow").onclick=()=>{if(btState.latest)applyBluetoothReading(btState.latest.meters);};
+ $("btApplyTarget").onchange=syncBtChainUI;$("btAddReading").onclick=addManualBluetoothReading;
+ $("btQuickInput").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();addManualBluetoothReading();}};
+ $("btChainClose").onclick=closeBluetoothChain;$("btChainReset").onclick=resetBluetoothChain;
+ $("btClearLog").onclick=()=>{btState.readings=[];btState.latest=null;renderBluetoothLog();};
+ $("lidarButton").onclick=showLidar;$("projectLidarButton").onclick=showLidar;
+ $("lidarFile").onchange=e=>{const f=e.target.files?.[0];if(f)handleLidarFile(f);};
+ $("lidarSample").onclick=loadSampleLidar;$("lidarStartXr").onclick=startWebXrScan;
+ $("lidarCameraTrace").onclick=()=>$("lidarCameraInput").click();
+ $("lidarCameraInput").onchange=async e=>{const f=e.target.files?.[0];e.target.value="";if(!f)return;$("lidarDialog").close();showTrace();await loadTraceFile(f);};
+ for(const id of ["lidarUpAxis","lidarScale","lidarExtractMode","lidarSliceRange","lidarAutoAlign"])$(id).onchange=recomputeLidarPreview;
+ $("lidarImportMerge").onclick=()=>applyLidarImport("merge");
+ $("lidarImportReplace").onclick=()=>applyLidarImport("replace");
+ $("lidarImportNew").onclick=()=>applyLidarImport("new");
+ $("xrAddPoint").onclick=addXrPoint;$("xrUndoPoint").onclick=undoXrPoint;$("xrCloseRoom").onclick=closeXrRoom;$("xrFinish").onclick=finishXrScan;$("xrExit").onclick=stopXrSession;
 
  $("shareCreate").onclick=()=>shareTask(createShare);$("shareClaim").onclick=()=>cloudTask(claimShare);
  $("cloudButton").onclick=showCloud;$("cloudLogin").onclick=()=>cloudTask(()=>cloudSignUpOrIn(false));$("cloudSignup").onclick=()=>cloudTask(()=>cloudSignUpOrIn(true));$("cloudLogout").onclick=()=>cloudTask(async()=>{await Cloud.logout();$("cloudRows").replaceChildren();cloudMessage("");});$("cloudPush").onclick=()=>cloudTask(pushCloud);$("cloudRefresh").onclick=()=>cloudTask(renderCloudRows);
@@ -1124,6 +1546,8 @@ function bind(){
   else if(act==="furniture")showDialog("furnitureDialog");
   else if(act==="projects"){renderProjects();showDialog("projectsDialog");}
   else if(act==="trace")showTrace();
+  else if(act==="bluetooth")showBluetooth();
+  else if(act==="lidar")showLidar();
   else if(act==="stats")showPlanStats();
   else if(act==="check")checkPlan();
  });

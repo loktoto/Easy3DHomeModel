@@ -44,6 +44,7 @@ Use the planner at [easy3dhome.pages.dev](https://easy3dhome.pages.dev/) without
 | **Save your work** — local autosave and JSON backups | **Share a picture** — high-resolution PNG export |
 | **Trace an existing plan** — calibrate an image with a known distance | **Print a plan** — scaled PDF and optional report branding |
 | **Estimate costs** — furniture shopping list and renovation budget | **Manage projects** — client details and local version history |
+| **Bluetooth laser metering** — Leica DISTO, Bosch GLM, BLE & HID input | **LiDAR scan import** — iPhone/iPad Pro OBJ, PLY, GLB, USDA, USDZ, RoomPlan JSON & WebXR AR |
 | **Check your layout** — clearance and collision warnings | **Plan annotations** — area estimates, north arrow, scale and openings |
 | **Choose your preferences** — light/dark themes and m/cm/mm/ft-in units | **Work in your language** — nine editor language options (six in beta) |
 

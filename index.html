@@ -4,7 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05080e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Easy3DHome">
   <meta name="description" content="Easy3DHome — 免費開源的 2D 平面圖與 3D 裝修規劃工具。畫牆、加門窗、放傢俬、量尺寸、自動儲存。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Easy3DHome">
+  <meta property="og:description" content="Free, open-source 2D floor plan and 3D home planner with Bluetooth metering and LiDAR scan import.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234fe3c1' stroke-width='2'%3E%3Cpath d='M4 10.6 12 4l8 6.6V20a1 1 0 0 1-1 1h-5.2v-6.2H10.2V21H5a1 1 0 0 1-1-1z'/%3E%3C/svg%3E">
   <title>Easy3DHome · 免費開源裝修圖</title>
   <link rel="stylesheet" href="./style.css">
 </head>
@@ -55,6 +63,8 @@
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h8M18 7h2M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+  <symbol id="i-bluetooth" viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></symbol>
+  <symbol id="i-lidar" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M4 16v2.5A1.5 1.5 0 0 0 5.5 20H8M16 20h2.5a1.5 1.5 0 0 0 1.5-1.5V16"/><circle cx="12" cy="12" r="2.2"/><path d="M12 6.5v2M12 15.5v2M6.5 12h2M15.5 12h2"/></symbol>
 </svg>
 <div class="app">
   <header class="top">
@@ -92,6 +102,8 @@
         <button id="buildButton" class="tool small" title="輸入尺寸，一次建立多房家居"><svg class="ic" aria-hidden="true"><use href="#i-wand"/></svg><span>建屋精靈</span></button>
         <button id="checkButton" class="tool small" title="檢查門窗、牆身及傢俬問題"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>檢查</span></button>
         <button data-tool="measure" class="tool" title="點選兩點測量距離"><svg class="ic" aria-hidden="true"><use href="#i-ruler"/></svg><span>量度</span></button>
+        <button id="bluetoothButton" class="tool small" title="連接藍牙測距儀或輸入讀數"><svg class="ic" aria-hidden="true"><use href="#i-bluetooth"/></svg><span>藍牙測距</span></button>
+        <button id="lidarButton" class="tool small" title="匯入 iPhone LiDAR 掃描或啟動 AR 測繪"><svg class="ic" aria-hidden="true"><use href="#i-lidar"/></svg><span>LiDAR 掃描</span></button>
         <button data-tool="pan" class="tool" title="拖動畫布"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg><span>移動畫布</span></button>
       </div>
       <button id="toolMore" class="tool-more" type="button" aria-label="更多工具" title="更多工具"><svg class="ic" aria-hidden="true"><use href="#i-chevron"/></svg></button>
@@ -158,7 +170,7 @@
   <div class="dialog-head"><h2>我的專案</h2><button class="close-dialog" data-close="projectsDialog" aria-label="關閉">✕</button></div>
   <p class="muted">每個專案獨立保存在此瀏覽器。清除瀏覽資料可能導致資料消失，請定期匯出 JSON 備份。</p>
   <div class="field"><label for="localeSelect">語言</label><select id="localeSelect"><option value="zh-Hant">繁體中文</option><option value="en">English</option><option value="zh-Hans">简体中文</option><option value="es">Español (beta)</option><option value="ja">日本語 (beta)</option><option value="de">Deutsch (beta)</option><option value="fr">Français (beta)</option><option value="ko">한국어 (beta)</option><option value="pt">Português (beta)</option></select></div><div class="field"><label for="themeSelect">外觀</label><select id="themeSelect"><option value="dark">深色</option><option value="light">淺色</option><option value="system">跟隨系統</option></select></div><div class="field"><label for="unitSelect">尺寸單位</label><select id="unitSelect"><option value="m">m</option><option value="cm">cm</option><option value="mm">mm</option><option value="ft-in">ft / in</option></select></div><div class="field"><label for="projectSearch">搜尋專案或客戶</label><input id="projectSearch" type="search" maxlength="100"></div><div class="field"><label for="projectStatus">專案狀態</label><select id="projectStatus"><option value="">全部</option><option value="draft">草稿</option><option value="active">進行中</option><option value="completed">已完成</option><option value="archived">已封存</option></select></div><div id="projectList" class="project-list"></div>
-  <div class="dialog-actions"><button id="newBlank" class="primary">＋ 新建空白平面圖</button><button id="newDemo" class="ghost">新建示範圖</button><button id="templatesButton" class="ghost">設計模板</button><button id="exportPngButton" class="ghost">匯出高清 PNG</button><button id="importButton" class="ghost">匯入 JSON</button><button id="shoppingButton" class="ghost">傢俬購物清單</button><button id="budgetButton" class="ghost">裝修預算</button><button id="pdfButton" class="ghost">PDF 圖則</button><button id="traceButton" class="ghost">描繪平面圖</button><button id="versionsButton" class="ghost">版本歷史</button><button id="clientButton" class="ghost">客戶資料</button><button id="brandButton" class="ghost">報告品牌設定</button><button id="cloudButton" class="ghost">雲端專案</button><button id="planStatsButton" class="ghost">圖則資料</button><button id="projectHelpButton" class="ghost">使用教學</button></div>
+  <div class="dialog-actions"><button id="newBlank" class="primary">＋ 新建空白平面圖</button><button id="newDemo" class="ghost">新建示範圖</button><button id="templatesButton" class="ghost">設計模板</button><button id="exportPngButton" class="ghost">匯出高清 PNG</button><button id="importButton" class="ghost">匯入 JSON</button><button id="shoppingButton" class="ghost">傢俬購物清單</button><button id="budgetButton" class="ghost">裝修預算</button><button id="pdfButton" class="ghost">PDF 圖則</button><button id="traceButton" class="ghost">描繪平面圖</button><button id="projectBluetoothButton" class="ghost">藍牙測距儀</button><button id="projectLidarButton" class="ghost">LiDAR 空間掃描</button><button id="versionsButton" class="ghost">版本歷史</button><button id="clientButton" class="ghost">客戶資料</button><button id="brandButton" class="ghost">報告品牌設定</button><button id="cloudButton" class="ghost">雲端專案</button><button id="planStatsButton" class="ghost">圖則資料</button><button id="projectHelpButton" class="ghost">使用教學</button></div>
 </dialog>
 <dialog id="furnitureDialog" class="dialog">
   <div class="dialog-head"><h2>選擇傢俬</h2><button class="close-dialog" data-close="furnitureDialog" aria-label="關閉">✕</button></div>
@@ -176,6 +188,7 @@
     <li><b>加傢俬：</b>揀傢俬 → 調整闊／深／高 → 在平面圖拖到合適位置；可鎖定、解除鎖定、複製及刪除。移動也可直接輸入 X／Y。</li>
     <li><b>量距離：</b>用「量度」選兩點，顯示相距多少米；2D／3D 可隨時切換。</li>
     <li><b>儲存：</b>系統在本機自動儲存。可切換多個專案、用 JSON 匯出或匯入；雲端同步須先設定並由使用者自行操作。</li>
+    <li><b>藍牙測距與 LiDAR：</b>可連接 Web Bluetooth 激光測距儀或藍牙鍵盤模式直接入尺，亦可匯入 iPhone／iPad Pro LiDAR（OBJ、PLY、GLB、USDA、USDZ、RoomPlan JSON）掃描轉成平面圖。</li>
   </ol>
   <p class="muted">手機雙指可以縮放及移動畫布；3D 可以旋轉視角，也可直接拖動未鎖定的傢俬。電腦滑鼠滾輪可縮放、拖空白畫布可平移；選定傢俬後方向鍵每次微調 5 cm，Shift＋方向鍵 25 cm。Esc 取消畫牆；Delete 刪除；Ctrl/⌘＋Z 復原。</p>
 </dialog>
@@ -227,6 +240,82 @@
   <div id="paletteList" class="palette-list" role="listbox" aria-label="⌘K"></div>
   <div class="palette-foot"><span>↑ ↓</span><span>↵</span><span>esc</span></div>
 </dialog>
+<dialog id="bluetoothDialog" class="dialog wide-dialog">
+  <div class="dialog-head"><h2>藍牙測距儀</h2><button class="close-dialog" data-close="bluetoothDialog" aria-label="關閉">✕</button></div>
+  <p class="muted">連接支援 Web Bluetooth 的激光測距儀（如 Leica DISTO、Bosch GLM／PLR、BLE 串口），或於 iPhone／任何裝置透過藍牙鍵盤模式或貼上讀數即時入尺。</p>
+  <div id="btCapBanner" class="sensor-banner" role="status"></div>
+  <div class="wizard-grid">
+    <div class="field"><label for="btProtocol">裝置協定</label><select id="btProtocol"><option value="auto">自動偵測</option><option value="leica">Leica DISTO (BLE)</option><option value="bosch">Bosch GLM / PLR (BLE)</option><option value="ascii">ASCII / Nordic UART</option><option value="uint16-mm">Raw uint16 (mm)</option></select></div>
+    <div class="field"><label for="btApplyTarget">套用目標</label><select id="btApplyTarget"><option value="selected-auto">自動套用至已選物件</option><option value="chain-wall">連續建牆（步進測距）</option><option value="furniture-w">已選傢俬：闊度</option><option value="furniture-d">已選傢俬：深度</option><option value="furniture-h">已選傢俬：高度</option><option value="opening-width">已選門窗：闊度</option><option value="measure-line">新增量度線</option><option value="trace-distance">平面圖校準距離</option></select></div>
+  </div>
+  <div class="dialog-actions">
+    <button id="btConnect" class="primary" type="button">連接藍牙測距儀</button>
+    <button id="btTrigger" class="ghost" type="button" hidden>觸發量度</button>
+    <button id="btDisconnect" class="ghost" type="button" hidden>中斷連線</button>
+  </div>
+  <p id="btStatus" role="status">尚未連線</p>
+  <div class="sensor-readout">
+    <div><small>最新讀數</small><strong id="btLatestValue">—</strong><small id="btLatestMeta"></small></div>
+    <button id="btApplyNow" class="primary" type="button" disabled>套用讀數</button>
+  </div>
+  <label class="brand-toggle"><input id="btAutoApply" type="checkbox"> 收到讀數後自動套用</label>
+  <div id="btChainBox" class="sensor-chain" hidden>
+    <div class="wizard-grid">
+      <div class="field"><label for="btChainAngle">牆身方向 (°)</label><select id="btChainAngle"><option value="0">0° (→)</option><option value="90">90° (↓)</option><option value="180">180° (←)</option><option value="270">270° (↑)</option></select></div>
+      <div class="field"><label for="btChainInfo">目前起點</label><input id="btChainInfo" readonly value="(0.00, 0.00)"></div>
+    </div>
+    <label class="brand-toggle"><input id="btChainAutoTurn" type="checkbox" checked> 每段後順時針轉 90°</label>
+    <div class="dialog-actions">
+      <button id="btChainClose" class="ghost" type="button" disabled>封閉房間起點</button>
+      <button id="btChainReset" class="ghost" type="button">重設起點</button>
+    </div>
+  </div>
+  <div class="field"><label for="btQuickInput">藍牙鍵盤輸入／手動讀數（支援 m / cm / mm / ft-in）</label><div class="inline-input"><input id="btQuickInput" type="text" placeholder="3.45 m" autocomplete="off"><button id="btAddReading" class="ghost" type="button">記錄讀數</button></div></div>
+  <h3>讀數紀錄</h3>
+  <div id="btHistory" class="project-list"></div>
+  <div class="dialog-actions"><button id="btClearLog" class="ghost" type="button">清除紀錄</button><button class="ghost" type="button" data-close="bluetoothDialog">關閉</button></div>
+</dialog>
+<dialog id="lidarDialog" class="dialog wide-dialog">
+  <div class="dialog-head"><h2>LiDAR 空間掃描匯入</h2><button class="close-dialog" data-close="lidarDialog" aria-label="關閉">✕</button></div>
+  <p class="muted">匯入 iPhone／iPad Pro LiDAR（Polycam、Scaniverse、3d Scanner App、Apple RoomPlan）的 3D 掃描或平面資料，自動對齊並轉為可編輯 2D／3D 牆身；亦支援 WebXR AR 即時測繪及相機拍照校準。</p>
+  <div id="lidarCapBanner" class="sensor-banner" role="status"></div>
+  <div class="field"><label for="lidarFile">選擇 3D 掃描或 RoomPlan 檔案（OBJ / PLY / GLB / USDA / USDZ / STL / XYZ / JSON）</label><input id="lidarFile" type="file" accept=".obj,.ply,.stl,.xyz,.pts,.csv,.txt,.glb,.gltf,.usda,.usdz,.json,application/json,text/plain"></div>
+  <div class="dialog-actions">
+    <button id="lidarSample" class="ghost" type="button">載入示範 LiDAR 掃描</button>
+    <button id="lidarStartXr" class="ghost" type="button">啟動 WebXR AR 掃描</button>
+    <button id="lidarCameraTrace" class="ghost" type="button">相機拍照描圖</button>
+  </div>
+  <input id="lidarCameraInput" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
+  <canvas id="lidarPreview" aria-label="LiDAR 平面提取預覽"></canvas>
+  <p id="lidarStatus" role="status"></p>
+  <div class="wizard-grid">
+    <div class="field"><label for="lidarUpAxis">垂直軸向</label><select id="lidarUpAxis"><option value="auto">自動偵測</option><option value="y">Y 軸向上（iPhone / OBJ / GLB）</option><option value="z">Z 軸向上（PLY / STL / CAD）</option></select></div>
+    <div class="field"><label for="lidarScale">檔案單位</label><select id="lidarScale"><option value="auto">自動偵測</option><option value="1">米 (m)</option><option value="0.01">厘米 (cm)</option><option value="0.001">毫米 (mm)</option><option value="0.3048">英尺 (ft)</option></select></div>
+    <div class="field"><label for="lidarExtractMode">提取模式</label><select id="lidarExtractMode"><option value="walls">自動偵測牆身與門洞</option><option value="envelope">外圍矩形輪廓</option></select></div>
+    <div class="field"><label for="lidarSliceRange">牆身切片高度 (%)</label><select id="lidarSliceRange"><option value="0.25-0.85">標準牆帶 (25%–85%)</option><option value="0.15-0.90">全牆帶 (15%–90%)</option><option value="0.40-0.80">避開傢俬 (40%–80%)</option></select></div>
+  </div>
+  <label class="brand-toggle"><input id="lidarAutoAlign" type="checkbox" checked> 自動旋轉對齊主要牆角</label>
+  <div id="lidarStats" class="plan-area-grid" hidden><div><small>估算尺寸</small><strong id="lidarBounds">—</strong></div><div><small>偵測結果</small><strong id="lidarCounts">—</strong></div></div>
+  <div class="dialog-actions">
+    <button id="lidarImportMerge" class="primary" type="button" disabled>加入目前樓層</button>
+    <button id="lidarImportReplace" class="ghost" type="button" disabled>取代目前樓層</button>
+    <button id="lidarImportNew" class="ghost" type="button" disabled>建立新專案</button>
+    <button class="ghost" type="button" data-close="lidarDialog">取消</button>
+  </div>
+</dialog>
+<div id="xrOverlay" class="xr-overlay" hidden>
+  <div class="xr-hud">
+    <div id="xrStatus" class="xr-badge">AR 初始化中…</div>
+    <div id="xrMetrics" class="xr-metrics"></div>
+    <div class="xr-actions">
+      <button id="xrAddPoint" class="primary" type="button">標記牆角點</button>
+      <button id="xrUndoPoint" class="ghost" type="button">復原上點</button>
+      <button id="xrCloseRoom" class="ghost" type="button">封閉房間</button>
+      <button id="xrFinish" class="primary" type="button">匯入圖則</button>
+      <button id="xrExit" class="danger" type="button">結束 AR</button>
+    </div>
+  </div>
+</div>
 <input id="importFile" type="file" accept=".json,application/json" hidden>
 <script src="./cloud-config.js" defer></script>
 <script src="./cloud.js" defer></script>

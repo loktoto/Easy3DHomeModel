@@ -588,7 +588,815 @@ function imageLooksComplete(bytes,mime){
 function cleanTraces(raw,floors=5){const list=[];for(const v of Array.isArray(raw)?raw.slice(0,5):[]){if(!v||!Number.isInteger(v.floor)||v.floor<0||v.floor>=floors||list.some(x=>x.floor===v.floor)||typeof v.data!=="string"||v.data.length>450000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v.data)||!(v.w>0&&v.w<=1000&&v.h>0&&v.h<=1000))continue;list.push({floor:v.floor,data:v.data,w:num(v.w),h:num(v.h),x:clamp(num(v.x),-1000,1000),y:clamp(num(v.y),-1000,1000),opacity:clamp(num(v.opacity,.4),.05,1)});}return list;}
 function cleanClient(raw){return {client:clipText(raw?.client||"",100),reference:clipText(raw?.reference||"",80),status:["draft","active","completed","archived"].includes(raw?.status)?raw.status:"draft",notes:clipText(raw?.notes||"",1000)};}
 function cleanBrand(raw){return {company:clipText(raw?.company||"",80),title:clipText(raw?.title||"",80),color:/^#[0-9a-f]{6}$/i.test(raw?.color||"")?raw.color:"#11685a",logo:typeof raw?.logo==="string"&&raw.logo.length<=160000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(raw.logo)?raw.logo:""};}
-const api={OBJECT_LIMITS,cleanPlanMeta,niceScale,planSymbols,planAreas,doorSwingGeometry,doorSwingWarnings,imageLooksComplete,cleanBrand,cleanClient,cleanTraces,cleanBudget,budgetSummary,currencies,shoppingKey,cleanShopping,shoppingSummary,csvCell,furnitureGap,clearanceWarnings,units,unitValue,parseUnit,formatLength,formatArea,SCHEMA,VERSION,catalog,clamp,round,clipText,uid,point,length,midpoint,lerp,distancePointSegment,segmentsIntersect,segmentDistance,openingFits,furnitureCorners,furnitureClearances,furnitureOverlap,inPoly,empty,wall,demo,home,house,validate,sanitize,getBounds,fileExport,fileImport};
+
+// Bluetooth laser distance metering profiles and payload parsers.
+const BLUETOOTH_PROFILES=Object.freeze({
+ leica:Object.freeze({name:"Leica DISTO",service:"3ab10100-f831-4395-b29d-570977d5bf94",notify:"3ab10101-f831-4395-b29d-570977d5bf94",command:"3ab10109-f831-4395-b29d-570977d5bf94",triggerByte:0x67}),
+ bosch:Object.freeze({name:"Bosch GLM / PLR",service:"02a6c0d0-0451-4000-b000-fb3210111989",notify:"02a6c0d1-0451-4000-b000-fb3210111989",legacyService:"00005301-0000-0041-5253-534f46540000",legacyNotify:"00005302-0000-0041-5253-534f46540000",autoSyncFrame:Object.freeze([0xc0,0x55,0x02,0x01,0x00,0x1a])}),
+ nordic:Object.freeze({name:"Nordic UART",service:"6e400001-b5a3-f393-e0a9-e50e24dcca9e",notify:"6e400003-b5a3-f393-e0a9-e50e24dcca9e",write:"6e400002-b5a3-f393-e0a9-e50e24dcca9e"}),
+ hm10:Object.freeze({name:"BLE Serial",service:"0000ffe0-0000-1000-8000-00805f9b34fb",notify:"0000ffe1-0000-1000-8000-00805f9b34fb"}),
+ optionalServices:Object.freeze([
+  "3ab10100-f831-4395-b29d-570977d5bf94",
+  "02a6c0d0-0451-4000-b000-fb3210111989",
+  "00005301-0000-0041-5253-534f46540000",
+  "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+  "0000ffe0-0000-1000-8000-00805f9b34fb",
+  "battery_service",
+  "device_information",
+  "generic_access"
+ ])
+});
+function parseBluetoothText(raw,defaultUnit="m"){
+ const text=String(raw??"").trim();
+ if(!text||text.length>120)return null;
+ const cleaned=text.replace(/[\r\n\0]+/g," ").replace(/^[^0-9+\-.]+(?=\d|[+\-]\d)/,"").trim();
+ const ftIn=cleaned.match(/^([+-]?\d+)\s*(?:'|’|ft)\s*(\d+(?:\.\d+)?)\s*(?:"|”|in)?$/i);
+ if(ftIn){
+  const feet=Number(ftIn[1]),inch=Number(ftIn[2]);
+  if(Number.isFinite(feet)&&Number.isFinite(inch)&&inch>=0&&inch<12){
+   const sign=feet<0||ftIn[1].startsWith("-")?-1:1;
+   const m=sign*(Math.abs(feet)*12+inch)*.0254;
+   if(m>=.01&&m<=1000)return {meters:round(m,4),unit:"ft-in",raw:text,format:"text"};
+  }
+  return null;
+ }
+ const match=cleaned.match(/^([+-]?\d+(?:[.,]\d+)?)\s*(mm|cm|m|ft|in|'|’|"|”)?$/i);
+ if(!match)return null;
+ const val=Number(match[1].replace(",","."));
+ if(!Number.isFinite(val))return null;
+ const token=(match[2]||"").toLowerCase();
+ let m=NaN,u=defaultUnit;
+ if(token==="m"){m=val;u="m";}
+ else if(token==="cm"){m=val/100;u="cm";}
+ else if(token==="mm"){m=val/1000;u="mm";}
+ else if(token==="ft"||token==="'"||token==="’"){m=val*.3048;u="ft-in";}
+ else if(token==="in"||token==='"'||token==="”"){m=val*.0254;u="ft-in";}
+ else {
+  u=units.includes(defaultUnit)?defaultUnit:"m";
+  m=u==="ft-in"?val*.3048:val/(factors[u]||1);
+ }
+ if(!Number.isFinite(m)||m<.01||m>1000)return null;
+ return {meters:round(m,4),unit:u,raw:text,format:"text"};
+}
+function toUint8(input){
+ if(input instanceof Uint8Array)return input;
+ if(input instanceof ArrayBuffer)return new Uint8Array(input);
+ if(ArrayBuffer.isView(input))return new Uint8Array(input.buffer,input.byteOffset,input.byteLength);
+ if(Array.isArray(input))return Uint8Array.from(input);
+ return null;
+}
+function bytesToHex(u){return Array.from(u,b=>b.toString(16).padStart(2,"0")).join(" ");}
+function decodeAscii(u){
+ let end=u.length;while(end>0&&u[end-1]===0)end--;
+ if(!end)return "";
+ let s="",hasDigit=false;
+ for(let i=0;i<end;i++){
+  const b=u[i];
+  if(b===9||b===10||b===13||(b>=32&&b<=126)){
+   if(b>=48&&b<=57)hasDigit=true;
+   s+=String.fromCharCode(b);
+  }else return "";
+ }
+ return hasDigit?s:"";
+}
+function parseBluetoothPayload(input,options={}){
+ const defaultUnit=options.defaultUnit||"m";
+ if(typeof input==="string")return parseBluetoothText(input,defaultUnit);
+ const u=toUint8(input);
+ if(!u||!u.length)return null;
+ const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);
+ const uuid=String(options.uuid||"").toLowerCase();
+ let proto=String(options.protocol||"auto").toLowerCase();
+ if(proto==="auto"){
+  if(uuid.includes("3ab10101"))proto="leica";
+  else if(uuid.includes("02a6c0d1")||uuid.includes("00005302"))proto="bosch";
+  else if(uuid.includes("6e400003")||uuid.includes("0000ffe1"))proto="ascii";
+ }
+ const rawHex=bytesToHex(u);
+ const validMeters=v=>Number.isFinite(v)&&v>=.01&&v<=350;
+ if(proto==="bosch"||(proto==="auto"&&u.length>=11&&u[0]===0xc0&&(u[1]===0x55||u[1]===0x50))){
+  if(u.length>=11){
+   const v=dv.getFloat32(7,true);
+   if(validMeters(v))return {meters:round(v,4),unit:"m",raw:rawHex,format:"bosch-mt"};
+  }
+  if(u.length===4){
+   const v=dv.getFloat32(0,true);
+   if(validMeters(v))return {meters:round(v,4),unit:"m",raw:rawHex,format:"bosch-float32"};
+  }
+  if(proto==="bosch")return null;
+ }
+ if(proto==="leica"){
+  if(u.length>=4){
+   const v=dv.getFloat32(0,true);
+   if(validMeters(v))return {meters:round(v,4),unit:"m",raw:rawHex,format:"leica-float32"};
+  }
+  return null;
+ }
+ if(proto==="uint16-mm"){
+  if(u.length>=2){
+   const v=dv.getUint16(0,true)/1000;
+   if(v>=.01&&v<=65)return {meters:round(v,4),unit:"mm",raw:rawHex,format:"uint16-mm"};
+  }
+  return null;
+ }
+ if(proto==="ascii"){
+  const txt=decodeAscii(u);
+  const parsed=txt?parseBluetoothText(txt,defaultUnit):null;
+  return parsed?{...parsed,format:"ascii-ble"}:null;
+ }
+ const txt=decodeAscii(u);
+ if(txt&&/^[\sA-Za-z0-9.:=+\-'"/,]+$/.test(txt)){
+  const parsed=parseBluetoothText(txt,defaultUnit);
+  if(parsed&&(/[a-zA-Z'"]/.test(txt)||u.length!==4))return {...parsed,format:"ascii-ble"};
+ }
+ if(u.length===4){
+  const v=dv.getFloat32(0,true);
+  if(validMeters(v))return {meters:round(v,4),unit:"m",raw:rawHex,format:"float32-le"};
+ }
+ if(txt){
+  const parsed=parseBluetoothText(txt,defaultUnit);
+  if(parsed)return {...parsed,format:"ascii-ble"};
+ }
+ return null;
+}
+
+// LiDAR / iPhone 3D scan parsers (OBJ, PLY, STL, XYZ/PTS, GLB/glTF, USDA/USDZ, RoomPlan JSON)
+// and orthogonal floor-plan wall extraction.
+function decodeUtf8(u){
+ if(typeof TextDecoder!=="undefined")return new TextDecoder("utf-8",{fatal:false}).decode(u);
+ let s="";for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return s;
+}
+function decodeBase64Bytes(b64){
+ if(typeof atob==="function"){
+  const bin=atob(b64),out=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
+  return out;
+ }
+ if(typeof Buffer!=="undefined")return new Uint8Array(Buffer.from(b64,"base64"));
+ return new Uint8Array(0);
+}
+function parseZipEntries(input){
+ const u=toUint8(input);if(!u||u.length<22)return [];
+ const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);
+ const entries=[];
+ let eocd=-1;
+ for(let i=u.length-22;i>=Math.max(0,u.length-65560);i--){
+  if(dv.getUint32(i,true)===0x06054b50){eocd=i;break;}
+ }
+ if(eocd>=0){
+  const count=dv.getUint16(eocd+10,true),cdOff=dv.getUint32(eocd+16,true);
+  let off=cdOff;
+  for(let i=0;i<count&&off+46<=u.length;i++){
+   if(dv.getUint32(off,true)!==0x02014b50)break;
+   const method=dv.getUint16(off+10,true),compSize=dv.getUint32(off+20,true);
+   const nameLen=dv.getUint16(off+28,true),extraLen=dv.getUint16(off+30,true),commentLen=dv.getUint16(off+32,true);
+   const localOff=dv.getUint32(off+42,true);
+   if(off+46+nameLen>u.length)break;
+   const name=decodeUtf8(u.subarray(off+46,off+46+nameLen));
+   if(localOff+30<=u.length&&dv.getUint32(localOff,true)===0x04034b50){
+    const lName=dv.getUint16(localOff+26,true),lExtra=dv.getUint16(localOff+28,true);
+    const dataOff=localOff+30+lName+lExtra;
+    if(dataOff+compSize<=u.length)entries.push({name,method,bytes:u.subarray(dataOff,dataOff+compSize)});
+   }
+   off+=46+nameLen+extraLen+commentLen;
+  }
+  if(entries.length)return entries;
+ }
+ let off=0;
+ while(off+30<=u.length&&dv.getUint32(off,true)===0x04034b50){
+  const method=dv.getUint16(off+8,true),compSize=dv.getUint32(off+18,true);
+  const nameLen=dv.getUint16(off+26,true),extraLen=dv.getUint16(off+28,true);
+  const name=decodeUtf8(u.subarray(off+30,off+30+nameLen));
+  const dataOff=off+30+nameLen+extraLen;
+  if(dataOff+compSize>u.length)break;
+  entries.push({name,method,bytes:u.subarray(dataOff,dataOff+compSize)});
+  off=dataOff+compSize;
+ }
+ return entries;
+}
+function downsampleXYZ(arr,maxPoints=120000){
+ const total=Math.floor(arr.length/3);
+ if(total<=maxPoints)return arr instanceof Float32Array?arr:Float32Array.from(arr);
+ const step=total/maxPoints,out=new Float32Array(maxPoints*3);
+ for(let i=0;i<maxPoints;i++){
+  const idx=Math.min(total-1,Math.floor(i*step))*3;
+  out[i*3]=arr[idx];out[i*3+1]=arr[idx+1];out[i*3+2]=arr[idx+2];
+ }
+ return out;
+}
+function parseObjScan(text,maxPoints){
+ const verts=[];let unitHint=null;
+ const lines=text.split(/\r?\n/);
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i].trim();
+  if(!line)continue;
+  if(line[0]==="#"){
+   const um=line.match(/\bunits?\s*[:=]\s*(m|cm|mm|ft|in)\b/i);
+   if(um)unitHint=um[1].toLowerCase();
+   continue;
+  }
+  if(line[0]==="v"&&(line[1]===" "||line[1]==="\t")){
+   const parts=line.split(/\s+/);
+   if(parts.length>=4){
+    const x=Number(parts[1]),y=Number(parts[2]),z=Number(parts[3]);
+    if(Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(z)&&Math.abs(x)<1e6&&Math.abs(y)<1e6&&Math.abs(z)<1e6){
+     verts.push(x,y,z);
+    }
+   }
+  }
+ }
+ return {format:"obj",upAxisHint:"y",unitScaleHint:unitHint==="cm"?.01:unitHint==="mm"?.001:unitHint==="ft"?.3048:unitHint==="in"?.0254:null,rawCount:Math.floor(verts.length/3),points:downsampleXYZ(verts,maxPoints)};
+}
+function parsePlyScan(u,maxPoints){
+ const maxHeader=Math.min(u.length,32768);
+ let headerEnd=-1;
+ for(let i=0;i<=maxHeader-10;i++){
+  if(u[i]===101&&u[i+1]===110&&u[i+2]===100&&u[i+3]===95&&u[i+4]===104&&u[i+5]===101&&u[i+6]===97&&u[i+7]===100&&u[i+8]===101&&u[i+9]===114){
+   let j=i+10;if(u[j]===13)j++;if(u[j]===10)j++;headerEnd=j;break;
+  }
+ }
+ if(headerEnd<0)throw new Error("Invalid PLY header");
+ const header=decodeUtf8(u.subarray(0,headerEnd)).split(/\r?\n/);
+ let fmt="ascii",curElem=null;const elements=[];
+ const sizes={char:1,int8:1,uchar:1,uint8:1,short:2,int16:2,ushort:2,uint16:2,int:4,int32:4,uint:4,uint32:4,float:4,float32:4,double:8,float64:8};
+ for(const raw of header){
+  const p=raw.trim().split(/\s+/);
+  if(!p[0]||p[0]==="comment"||p[0]==="obj_info")continue;
+  if(p[0]==="format")fmt=p[1];
+  else if(p[0]==="element"){curElem={name:p[1],count:Number(p[2])||0,props:[],byteSize:0,fixed:true};elements.push(curElem);}
+  else if(p[0]==="property"&&curElem){
+   if(p[1]==="list"){curElem.fixed=false;curElem.props.push({list:true});}
+   else {const sz=sizes[p[1]];if(!sz)throw new Error("Unsupported PLY type: "+p[1]);curElem.props.push({name:p[p.length-1],type:p[1],size:sz,offset:curElem.byteSize});curElem.byteSize+=sz;}
+  }
+ }
+ const vElem=elements.find(e=>e.name==="vertex");
+ if(!vElem||!vElem.count)return {format:"ply",upAxisHint:null,unitScaleHint:null,rawCount:0,points:new Float32Array(0)};
+ const px=vElem.props.find(p=>p.name==="x"),py=vElem.props.find(p=>p.name==="y"),pz=vElem.props.find(p=>p.name==="z");
+ if(!px||!py||!pz)throw new Error("PLY missing x/y/z vertex properties");
+ const out=[];
+ if(fmt==="ascii"){
+  let skipLines=0;for(const e of elements){if(e===vElem)break;skipLines+=e.count;}
+  const lines=decodeUtf8(u.subarray(headerEnd)).split(/\r?\n/);
+  const xi=vElem.props.indexOf(px),yi=vElem.props.indexOf(py),zi=vElem.props.indexOf(pz);
+  const step=Math.max(1,Math.floor(vElem.count/maxPoints));
+  let lineIdx=0,seen=0;
+  while(lineIdx<lines.length&&seen<skipLines+vElem.count){
+   const line=lines[lineIdx++].trim();if(!line)continue;
+   if(seen>=skipLines){
+    const idx=seen-skipLines;
+    if(idx%step===0){
+     const cols=line.split(/\s+/);
+     const x=Number(cols[xi]),y=Number(cols[yi]),z=Number(cols[zi]);
+     if(Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(z))out.push(x,y,z);
+    }
+   }
+   seen++;
+  }
+  return {format:"ply",upAxisHint:null,unitScaleHint:null,rawCount:vElem.count,points:downsampleXYZ(out,maxPoints)};
+ }
+ const le=fmt==="binary_little_endian";
+ if(!le&&fmt!=="binary_big_endian")throw new Error("Unsupported PLY format: "+fmt);
+ let startOff=headerEnd;
+ for(const e of elements){if(e===vElem)break;if(!e.fixed)throw new Error("Unsupported variable element before vertex");startOff+=e.count*e.byteSize;}
+ const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);
+ const readProp=(base,p)=>{
+  const off=base+p.offset;
+  if(off+p.size>u.length)return NaN;
+  switch(p.type){
+   case "float":case "float32":return dv.getFloat32(off,le);
+   case "double":case "float64":return dv.getFloat64(off,le);
+   case "int":case "int32":return dv.getInt32(off,le);
+   case "uint":case "uint32":return dv.getUint32(off,le);
+   case "short":case "int16":return dv.getInt16(off,le);
+   case "ushort":case "uint16":return dv.getUint16(off,le);
+   case "char":case "int8":return dv.getInt8(off);
+   default:return dv.getUint8(off);
+  }
+ };
+ const avail=Math.min(vElem.count,Math.floor((u.length-startOff)/vElem.byteSize));
+ const step=Math.max(1,Math.floor(avail/maxPoints));
+ for(let i=0;i<avail;i+=step){
+  const base=startOff+i*vElem.byteSize;
+  const x=readProp(base,px),y=readProp(base,py),z=readProp(base,pz);
+  if(Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(z)&&Math.abs(x)<1e6&&Math.abs(y)<1e6&&Math.abs(z)<1e6)out.push(x,y,z);
+ }
+ return {format:"ply",upAxisHint:null,unitScaleHint:null,rawCount:avail,points:downsampleXYZ(out,maxPoints)};
+}
+function parseStlScan(u,maxPoints){
+ const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);
+ if(u.length>=84&&84+dv.getUint32(80,true)*50===u.length){
+  const triCount=dv.getUint32(80,true),rawCount=triCount*3,step=Math.max(1,Math.floor(triCount/(maxPoints/3))),pts=[];
+  for(let i=0;i<triCount;i+=step){
+   const base=84+i*50+12;
+   for(let k=0;k<3;k++){
+    const o=base+k*12,x=dv.getFloat32(o,true),y=dv.getFloat32(o+4,true),z=dv.getFloat32(o+8,true);
+    if(Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(z))pts.push(x,y,z);
+   }
+  }
+  return {format:"stl",upAxisHint:"z",unitScaleHint:null,rawCount,points:downsampleXYZ(pts,maxPoints)};
+ }
+ const text=decodeUtf8(u),pts=[];
+ for(const m of text.matchAll(/\bvertex\s+([+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s+([+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s+([+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?)/gi)){
+  const x=Number(m[1]),y=Number(m[2]),z=Number(m[3]);
+  if(Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(z))pts.push(x,y,z);
+ }
+ return {format:"stl",upAxisHint:"z",unitScaleHint:null,rawCount:Math.floor(pts.length/3),points:downsampleXYZ(pts,maxPoints)};
+}
+function parseXyzScan(text,maxPoints){
+ const pts=[];const lines=text.split(/\r?\n/);
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i].trim();if(!line||line[0]==="#"||line.startsWith("//"))continue;
+  const cols=line.split(/[\s,;]+/);
+  if(cols.length===1&&i===0&&/^\d+$/.test(cols[0]))continue;
+  if(cols.length>=3){
+   const x=Number(cols[0]),y=Number(cols[1]),z=Number(cols[2]);
+   if(Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(z)&&Math.abs(x)<1e6&&Math.abs(y)<1e6&&Math.abs(z)<1e6)pts.push(x,y,z);
+  }
+ }
+ return {format:"xyz",upAxisHint:null,unitScaleHint:null,rawCount:Math.floor(pts.length/3),points:downsampleXYZ(pts,maxPoints)};
+}
+function mat4Mul(a,b){
+ const o=new Array(16).fill(0);
+ for(let col=0;col<4;col++)for(let row=0;row<4;row++)
+  for(let k=0;k<4;k++)o[col*4+row]+=a[k*4+row]*b[col*4+k];
+ return o;
+}
+function trsToMat4(t=[0,0,0],q=[0,0,0,1],s=[1,1,1]){
+ const [x,y,z,w]=q,[sx,sy,sz]=s,x2=x+x,y2=y+y,z2=z+z;
+ const xx=x*x2,xy=x*y2,xz=x*z2,yy=y*y2,yz=y*z2,zz=z*z2,wx=w*x2,wy=w*y2,wz=w*z2;
+ return [
+  (1-(yy+zz))*sx,(xy+wz)*sx,(xz-wy)*sx,0,
+  (xy-wz)*sy,(1-(xx+zz))*sy,(yz+wx)*sy,0,
+  (xz+wy)*sz,(yz-wx)*sz,(1-(xx+yy))*sz,0,
+  t[0],t[1],t[2],1
+ ];
+}
+function flattenMat4(m){
+ if(!Array.isArray(m))return null;
+ if(m.length===16&&typeof m[0]==="number")return m;
+ if(m.length===4&&Array.isArray(m[0]))return [...m[0],...m[1],...m[2],...m[3]];
+ return null;
+}
+function applyMat4(m,x,y,z){
+ return [m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14]];
+}
+function parseGltfJsonScan(gltf,bin,maxPoints){
+ const buffers=(gltf.buffers||[]).map((b,i)=>{
+  if(i===0&&bin&&!b.uri)return bin;
+  if(typeof b.uri==="string"&&b.uri.startsWith("data:")){
+   const idx=b.uri.indexOf("base64,");
+   if(idx>=0)return decodeBase64Bytes(b.uri.slice(idx+7));
+  }
+  return new Uint8Array(0);
+ });
+ const pts=[];let rawCount=0;
+ const readMesh=(meshIdx,mat)=>{
+  const mesh=(gltf.meshes||[])[meshIdx];if(!mesh)return;
+  for(const prim of mesh.primitives||[]){
+   const accIdx=prim.attributes?.POSITION;if(accIdx===undefined)continue;
+   const acc=(gltf.accessors||[])[accIdx];if(!acc||acc.componentType!==5126||acc.type!=="VEC3")continue;
+   const bv=(gltf.bufferViews||[])[acc.bufferView];if(!bv)continue;
+   const buf=buffers[bv.buffer||0];if(!buf||!buf.length)continue;
+   const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
+   const stride=Math.max(12,bv.byteStride||12),base=(bv.byteOffset||0)+(acc.byteOffset||0);
+   const count=Math.min(acc.count||0,Math.floor((buf.length-base)/stride)+1);
+   rawCount+=count;
+   const step=Math.max(1,Math.floor(count/Math.max(1,Math.floor(maxPoints/Math.max(1,(gltf.meshes||[]).length)))));
+   for(let i=0;i<count;i+=step){
+    const o=base+i*stride;if(o+12>buf.length)break;
+    const vx=dv.getFloat32(o,true),vy=dv.getFloat32(o+4,true),vz=dv.getFloat32(o+8,true);
+    if(!Number.isFinite(vx)||!Number.isFinite(vy)||!Number.isFinite(vz))continue;
+    const p=mat?applyMat4(mat,vx,vy,vz):[vx,vy,vz];
+    pts.push(p[0],p[1],p[2]);
+   }
+  }
+ };
+ const nodes=gltf.nodes||[];
+ if(nodes.length){
+  const seen=new Set();
+  const visit=(idx,parent)=>{
+   if(seen.has(idx)||!nodes[idx])return;seen.add(idx);
+   const n=nodes[idx],local=flattenMat4(n.matrix)||trsToMat4(n.translation,n.rotation,n.scale);
+   const world=parent?mat4Mul(parent,local):local;
+   if(n.mesh!==undefined)readMesh(n.mesh,world);
+   for(const child of n.children||[])visit(child,world);
+  };
+  const roots=(gltf.scenes?.[gltf.scene||0]?.nodes)||(nodes.map((_,i)=>i));
+  roots.forEach(idx=>visit(idx,null));
+ }else{
+  (gltf.meshes||[]).forEach((_,i)=>readMesh(i,null));
+ }
+ return {format:"glb",upAxisHint:"y",unitScaleHint:null,rawCount,points:downsampleXYZ(pts,maxPoints)};
+}
+function parseGlbScan(u,maxPoints){
+ if(u.length<12)throw new Error("Invalid GLB header");
+ const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);
+ if(dv.getUint32(0,true)!==0x46546c67)throw new Error("Invalid GLB magic");
+ let off=12,json=null,bin=null;
+ while(off+8<=u.length){
+  const len=dv.getUint32(off,true),type=dv.getUint32(off+4,true);off+=8;
+  if(off+len>u.length)break;
+  if(type===0x4e4f534a)json=JSON.parse(decodeUtf8(u.subarray(off,off+len)));
+  else if(type===0x004e4942)bin=u.subarray(off,off+len);
+  off+=len;
+ }
+ if(!json)throw new Error("GLB missing JSON chunk");
+ return parseGltfJsonScan(json,bin,maxPoints);
+}
+function mapRoomPlanCategory(raw){
+ const key=typeof raw==="string"?raw:raw&&typeof raw==="object"?Object.keys(raw)[0]||"":"";
+ const k=key.toLowerCase();
+ if(k.includes("sofa")||k.includes("couch"))return "sofa";
+ if(k.includes("bed"))return "bed";
+ if(k.includes("chair")||k.includes("stool"))return "chair";
+ if(k.includes("desk"))return "desk";
+ if(k.includes("table"))return "table";
+ if(k.includes("storage")||k.includes("wardrobe")||k.includes("closet"))return "wardrobe";
+ if(k.includes("book")||k.includes("shelf"))return "shelf";
+ if(k.includes("refrigerator")||k.includes("fridge"))return "fridge";
+ if(k.includes("stove")||k.includes("oven")||k.includes("sink")||k.includes("kitchen")||k.includes("cabinet"))return "kitchen";
+ if(k.includes("washer")||k.includes("dryer")||k.includes("laundry"))return "washer";
+ return "custom";
+}
+function parseRoomPlanJson(obj){
+ if(!obj||typeof obj!=="object")return null;
+ if(Array.isArray(obj.points)){
+  const pts=[];for(const p of obj.points){if(Array.isArray(p)&&p.length>=3)pts.push(Number(p[0])||0,Number(p[1])||0,Number(p[2])||0);else if(p&&typeof p==="object")pts.push(Number(p.x)||0,Number(p.y)||0,Number(p.z)||0);}
+  return {format:"json",upAxisHint:"y",unitScaleHint:null,rawCount:Math.floor(pts.length/3),points:downsampleXYZ(pts,120000)};
+ }
+ if(!Array.isArray(obj.walls))return null;
+ const walls=[],openings=[],furniture=[];
+ for(const w of obj.walls){
+  const m=flattenMat4(w.transform);const dims=Array.isArray(w.dimensions)?w.dimensions:[2,2.7,.13];
+  if(m&&dims.length>=2){
+   const len=clamp(num(dims[0],2),.1,100),h=clamp(num(dims[1],2.7),1.7,6),thick=clamp(num(dims[2],.13),.05,.8);
+   const ax=m[0],az=m[2],n=Math.hypot(ax,az)||1,dx=(ax/n)*len/2,dz=(az/n)*len/2,cx=m[12],cz=m[14];
+   walls.push(wall([cx-dx,cz-dz],[cx+dx,cz+dz],{height:h,thickness:thick}));
+  }else if(w.a&&w.b){
+   walls.push(wall([num(w.a.x),num(w.a.y)],[num(w.b.x),num(w.b.y)],{height:clamp(num(w.height,2.7),1.7,6),thickness:clamp(num(w.thickness,.13),.05,.8)}));
+  }
+ }
+ const attachOpening=(item,kind)=>{
+  const m=flattenMat4(item.transform),dims=Array.isArray(item.dimensions)?item.dimensions:[.9,2.1,.13];
+  if(!m||!walls.length)return;
+  const p=point(m[12],m[14]);
+  let best=null;
+  for(const w of walls){const hit=distancePointSegment(p,w.a,w.b);if(!best||hit.distance<best.hit.distance)best={wall:w,hit};}
+  if(!best||best.hit.distance>1.2)return;
+  const len=length(best.wall.a,best.wall.b);if(len<.4)return;
+  const width=clamp(num(dims[0],kind==="door"?.85:1.2),.3,Math.min(3,len*.88));
+  const height=clamp(num(dims[1],kind==="door"?2.1:1.1),.3,best.wall.height);
+  const sill=kind==="door"?0:clamp(num(m[13]-height/2,.9),.2,Math.max(.2,best.wall.height-height));
+  const candidate={id:uid(),wallId:best.wall.id,type:kind,width,offset:clamp(best.hit.t*len,width/2,len-width/2),height,sill,floor:0};
+  if(openingFits(candidate,openings))openings.push(candidate);
+ };
+ for(const d of obj.doors||[])attachOpening(d,"door");
+ for(const w of obj.windows||[])attachOpening(w,"window");
+ for(const f of obj.objects||[]){
+  const m=flattenMat4(f.transform),dims=Array.isArray(f.dimensions)?f.dimensions:[1,1,1];
+  if(!m)continue;
+  const type=mapRoomPlanCategory(f.category);
+  const cat=catalog.find(c=>c.type===type)||catalog[catalog.length-1];
+  furniture.push({id:uid(),type:cat.type,name:cat.name,x:m[12],y:m[14],w:clamp(num(dims[0],cat.w),.1,15),d:clamp(num(dims[2],cat.d),.1,15),h:clamp(num(dims[1],cat.h),.1,6),rotation:Math.atan2(m[2],m[0]),locked:false,color:cat.color,floor:0});
+ }
+ return {format:"roomplan-json",upAxisHint:"y",unitScaleHint:1,rawCount:walls.length,points:new Float32Array(0),capturedRoom:{walls,openings,furniture}};
+}
+function parseUsdaText(text,maxPoints){
+ const pts=[];let tx=0,ty=0,tz=0,sx=1,sy=1,sz=1;
+ for(const line of text.split(/\r?\n/)){
+  const tr=line.match(/xformOp:translate\s*=\s*\(\s*([^,]+),\s*([^,]+),\s*([^)]+)\)/);
+  if(tr){tx=Number(tr[1])||0;ty=Number(tr[2])||0;tz=Number(tr[3])||0;}
+  const sc=line.match(/xformOp:scale\s*=\s*\(\s*([^,]+),\s*([^,]+),\s*([^)]+)\)/);
+  if(sc){sx=Number(sc[1])||1;sy=Number(sc[2])||1;sz=Number(sc[3])||1;}
+  if(line.includes("def "))if(!line.includes("Mesh")){tx=0;ty=0;tz=0;sx=1;sy=1;sz=1;}
+ }
+ const blocks=text.matchAll(/point3f\[\]\s+points\s*=\s*\[([\s\S]*?)\]/g);
+ for(const blk of blocks){
+  for(const m of blk[1].matchAll(/\(\s*([+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s*\)/gi)){
+   const x=Number(m[1])*sx+tx,y=Number(m[2])*sy+ty,z=Number(m[3])*sz+tz;
+   if(Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(z))pts.push(x,y,z);
+  }
+ }
+ return {format:"usda",upAxisHint:"y",unitScaleHint:null,rawCount:Math.floor(pts.length/3),points:downsampleXYZ(pts,maxPoints)};
+}
+function parseLidarScan(input,filename="",options={}){
+ const maxPoints=clamp(num(options.maxPoints,120000),1000,300000);
+ const name=String(filename||"").toLowerCase();
+ if(typeof input==="string"){
+  const trimmed=input.trim();
+  if(name.endsWith(".json")||trimmed.startsWith("{")){
+   const parsed=parseRoomPlanJson(JSON.parse(trimmed));
+   if(parsed)return parsed;
+   throw new Error("Unsupported JSON scan format");
+  }
+  if(name.endsWith(".usda")||trimmed.startsWith("#usda"))return parseUsdaText(input,maxPoints);
+  if(name.endsWith(".stl")||/^solid\b/i.test(trimmed))return parseStlScan(new TextEncoder().encode(input),maxPoints);
+  if(name.endsWith(".ply")||trimmed.startsWith("ply"))return parsePlyScan(new TextEncoder().encode(input),maxPoints);
+  if(name.endsWith(".gltf")||trimmed.includes('"asset"'))return parseGltfJsonScan(JSON.parse(trimmed),null,maxPoints);
+  if(name.endsWith(".xyz")||name.endsWith(".pts")||name.endsWith(".csv")||name.endsWith(".txt"))return parseXyzScan(input,maxPoints);
+  return parseObjScan(input,maxPoints);
+ }
+ const u=toUint8(input);if(!u||!u.length)throw new Error("Empty scan file");
+ if(u.length>=4&&u[0]===0x67&&u[1]===0x6c&&u[2]===0x54&&u[3]===0x46)return parseGlbScan(u,maxPoints);
+ if(name.endsWith(".usdz")||(u[0]===0x50&&u[1]===0x4b&&u[2]===0x03&&u[3]===0x04)){
+  const entries=parseZipEntries(u);
+  const jsonEntry=entries.find(e=>e.name.toLowerCase().endsWith(".json")&&e.method===0);
+  if(jsonEntry){const rp=parseRoomPlanJson(JSON.parse(decodeUtf8(jsonEntry.bytes)));if(rp)return {...rp,format:"usdz"};}
+  const meshEntry=entries.find(e=>/\.(usda|obj|ply|stl|glb)$/i.test(e.name)&&e.method===0);
+  if(meshEntry)return {...parseLidarScan(meshEntry.bytes,meshEntry.name,{maxPoints}),format:"usdz"};
+  const hasUsdc=entries.some(e=>e.name.toLowerCase().endsWith(".usdc")||(e.bytes.length>=8&&decodeUtf8(e.bytes.subarray(0,8))==="PXR-USDC"));
+  if(hasUsdc)return {ok:false,code:"binary-usdc",format:"usdz",rawCount:0,points:new Float32Array(0)};
+  throw new Error("No supported geometry found inside USDZ archive");
+ }
+ if(name.endsWith(".ply")||(u.length>=3&&u[0]===112&&u[1]===108&&u[2]===121))return parsePlyScan(u,maxPoints);
+ if(name.endsWith(".stl"))return parseStlScan(u,maxPoints);
+ const txt=decodeUtf8(u);
+ if(name.endsWith(".json")||txt.trimStart().startsWith("{")){
+  if(name.endsWith(".gltf")||txt.includes('"accessors"'))return parseGltfJsonScan(JSON.parse(txt),null,maxPoints);
+  const rp=parseRoomPlanJson(JSON.parse(txt));if(rp)return rp;
+  throw new Error("Unsupported JSON scan format");
+ }
+ if(name.endsWith(".usda")||txt.trimStart().startsWith("#usda"))return parseUsdaText(txt,maxPoints);
+ if(name.endsWith(".xyz")||name.endsWith(".pts")||name.endsWith(".csv")||name.endsWith(".txt"))return parseXyzScan(txt,maxPoints);
+ return parseObjScan(txt,maxPoints);
+}
+function percentileSorted(arr,p){
+ if(!arr.length)return 0;
+ const idx=clamp(Math.floor((arr.length-1)*p),0,arr.length-1);
+ return arr[idx];
+}
+function extractFloorPlanFromScan(scan,options={}){
+ if(!scan||scan.ok===false)return null;
+ if(scan.capturedRoom&&scan.capturedRoom.walls.length){
+  const src=scan.capturedRoom,walls=src.walls.map(w=>({...w,a:{...w.a},b:{...w.b}}));
+  const b=getBounds({walls,furniture:src.furniture||[]});
+  const sx=b.minX,sy=b.minY;
+  for(const w of walls){w.a.x=round(w.a.x-sx,2);w.a.y=round(w.a.y-sy,2);w.b.x=round(w.b.x-sx,2);w.b.y=round(w.b.y-sy,2);}
+  const furniture=(src.furniture||[]).slice(0,OBJECT_LIMITS.furniture).map(f=>({...f,x:round(f.x-sx,2),y:round(f.y-sy,2)}));
+  const openings=(src.openings||[]).slice(0,OBJECT_LIMITS.openings).map(o=>({...o}));
+  const wallHeight=walls.length?round(walls.reduce((s,w)=>s+w.height,0)/walls.length,2):2.7;
+  const outBounds=getBounds({walls,furniture});
+  return {walls:walls.slice(0,OBJECT_LIMITS.walls),openings,furniture,measurements:[],wallHeight,dominantAngleDeg:0,bounds:outBounds,previewPoints:[],stats:{sourcePoints:scan.rawCount||walls.length,slicePoints:0,wallsDetected:walls.length,openingsDetected:openings.length,furnitureDetected:furniture.length,fallbackEnvelope:false,structured:true}};
+ }
+ const pts=scan.points;if(!pts||pts.length<9)return null;
+ const count=Math.floor(pts.length/3);
+ const rawX=new Float32Array(count),rawY=new Float32Array(count),rawZ=new Float32Array(count);
+ let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,minZ=Infinity,maxZ=-Infinity;
+ for(let i=0;i<count;i++){
+  const x=pts[i*3],y=pts[i*3+1],z=pts[i*3+2];
+  rawX[i]=x;rawY[i]=y;rawZ[i]=z;
+  if(x<minX)minX=x;if(x>maxX)maxX=x;
+  if(y<minY)minY=y;if(y>maxY)maxY=y;
+  if(z<minZ)minZ=z;if(z>maxZ)maxZ=z;
+ }
+ const spanX=maxX-minX,spanY=maxY-minY,spanZ=maxZ-minZ;
+ let upAxis=options.upAxis||"auto";
+ if(upAxis==="auto"){
+  if(scan.upAxisHint==="y"||scan.upAxisHint==="z")upAxis=scan.upAxisHint;
+  else upAxis=spanZ<spanY*.85&&spanZ>0? "z":"y";
+ }
+ const horizMax=upAxis==="y"?Math.max(spanX,spanZ):Math.max(spanX,spanY);
+ let unitScale=options.unitScale&&options.unitScale!=="auto"?Number(options.unitScale):NaN;
+ if(!Number.isFinite(unitScale)||unitScale<=0){
+  unitScale=scan.unitScaleHint||(horizMax>300?.001:horizMax>35?.01:1);
+ }
+ const px=new Float32Array(count),py=new Float32Array(count),ph=new Float32Array(count);
+ for(let i=0;i<count;i++){
+  if(upAxis==="y"){px[i]=rawX[i]*unitScale;py[i]=rawZ[i]*unitScale;ph[i]=rawY[i]*unitScale;}
+  else{px[i]=rawX[i]*unitScale;py[i]=rawY[i]*unitScale;ph[i]=rawZ[i]*unitScale;}
+ }
+ const hs=Float32Array.from(ph).sort();
+ const floorH=percentileSorted(hs,.02),ceilH=percentileSorted(hs,.98);
+ const hSpan=Math.max(.1,ceilH-floorH),wallHeight=clamp(round(hSpan,2),1.7,6);
+ const loFrac=clamp(num(options.sliceMin,.25),0,.9),hiFrac=clamp(num(options.sliceMax,.85),loFrac+.05,1);
+ const loH=floorH+hSpan*loFrac,hiH=floorH+hSpan*hiFrac;
+ let sliceU=[],sliceV=[];
+ for(let i=0;i<count;i++)if(ph[i]>=loH&&ph[i]<=hiH){sliceU.push(px[i]);sliceV.push(py[i]);}
+ if(sliceU.length<12){sliceU=Array.from(px);sliceV=Array.from(py);}
+ const sCount=sliceU.length;
+ let cu=0,cv=0;for(let i=0;i<sCount;i++){cu+=sliceU[i];cv+=sliceV[i];}cu/=sCount;cv/=sCount;
+ // Rotate slice so dominant orthogonal wall runs align with X and Y axes.
+ let bestAngle=0;
+ if(options.autoAlign!==false&&sCount>=20){
+  const sampleStep=Math.max(1,Math.floor(sCount/1800));
+  const su=[],sv=[];for(let i=0;i<sCount;i+=sampleStep){su.push(sliceU[i]-cu);sv.push(sliceV[i]-cv);}
+  const scoreAngle=deg=>{
+   const rad=deg*Math.PI/180,ca=Math.cos(rad),sa=Math.sin(rad),bx=new Map(),by=new Map();
+   for(let i=0;i<su.length;i++){
+    const rx=Math.round((su[i]*ca-sv[i]*sa)*10),ry=Math.round((su[i]*sa+sv[i]*ca)*10);
+    bx.set(rx,(bx.get(rx)||0)+1);by.set(ry,(by.get(ry)||0)+1);
+   }
+   let score=0;for(const v of bx.values())score+=v*v;for(const v of by.values())score+=v*v;return score;
+  };
+  let bestScore=-1;
+  for(let deg=0;deg<90;deg++){const s=scoreAngle(deg);if(s>bestScore){bestScore=s;bestAngle=deg;}}
+  for(let deg=bestAngle-1.5;deg<=bestAngle+1.5;deg+=.25){const s=scoreAngle(deg);if(s>bestScore){bestScore=s;bestAngle=deg;}}
+  if(bestAngle>45)bestAngle-=90;
+  if(Math.abs(bestAngle)<1.5)bestAngle=0;
+ }
+ const rad=bestAngle*Math.PI/180,ca=Math.cos(rad),sa=Math.sin(rad);
+ const rotU=new Float32Array(sCount),rotV=new Float32Array(sCount);
+ let rMinX=Infinity,rMaxX=-Infinity,rMinY=Infinity,rMaxY=-Infinity;
+ for(let i=0;i<sCount;i++){
+  const du=sliceU[i]-cu,dv=sliceV[i]-cv;
+  const rx=du*ca-dv*sa,ry=du*sa+dv*ca;
+  rotU[i]=rx;rotV[i]=ry;
+  if(rx<rMinX)rMinX=rx;if(rx>rMaxX)rMaxX=rx;
+  if(ry<rMinY)rMinY=ry;if(ry>rMaxY)rMaxY=ry;
+ }
+ const rxS=Float32Array.from(rotU).sort(),ryS=Float32Array.from(rotV).sort();
+ const envX0=percentileSorted(rxS,.01),envX1=percentileSorted(rxS,.99);
+ const envY0=percentileSorted(ryS,.01),envY1=percentileSorted(ryS,.99);
+ const spanW=Math.max(.5,rMaxX-rMinX),spanD=Math.max(.5,rMaxY-rMinY);
+ let rawWalls=[];
+ const mode=options.mode||"walls";
+ if(mode!=="envelope"){
+  const cell=Math.max(.08,Math.max(spanW,spanD)/260);
+  const nx=Math.min(320,Math.max(8,Math.ceil(spanW/cell)+3));
+  const ny=Math.min(320,Math.max(8,Math.ceil(spanD/cell)+3));
+  const grid=new Uint16Array(nx*ny);
+  for(let i=0;i<sCount;i++){
+   const gx=clamp(Math.floor((rotU[i]-rMinX)/cell)+1,0,nx-1);
+   const gy=clamp(Math.floor((rotV[i]-rMinY)/cell)+1,0,ny-1);
+   if(grid[gy*nx+gx]<65535)grid[gy*nx+gx]++;
+  }
+  const gapCells=Math.max(2,Math.round(.28/cell)),minWallLen=.45,minCells=Math.max(3,Math.round(minWallLen/cell));
+  const extractRuns=horiz=>{
+   const outer=horiz?ny:nx,inner=horiz?nx:ny,runs=[];
+   for(let a=1;a<outer-1;a++){
+    const has=b=>{
+     if(horiz)return grid[(a-1)*nx+b]+grid[a*nx+b]+grid[(a+1)*nx+b];
+     return grid[b*nx+(a-1)]+grid[b*nx+a]+grid[b*nx+(a+1)];
+    };
+    let start=-1,lastHit=-1,hits=0,weightSum=0,coordSum=0;
+    const flush=()=>{
+     if(start>=0&&lastHit>=start){
+      const span=lastHit-start+1;
+      if(span>=minCells&&hits/span>=.58&&hits>=minCells){
+       const cVal=weightSum?coordSum/weightSum:(rMinX+(a-.5)*cell);
+       runs.push({pos:cVal,s:(horiz?rMinX:rMinY)+(start-.5)*cell,e:(horiz?rMinX:rMinY)+(lastHit+.5)*cell,w:weightSum});
+      }
+     }
+     start=-1;lastHit=-1;hits=0;weightSum=0;coordSum=0;
+    };
+    for(let b=0;b<inner;b++){
+     const c0=horiz?grid[(a-1)*nx+b]:grid[b*nx+(a-1)];
+     const c1=horiz?grid[a*nx+b]:grid[b*nx+a];
+     const c2=horiz?grid[(a+1)*nx+b]:grid[b*nx+(a+1)];
+     const sum=c0+c1+c2;
+     if(sum>0){
+      if(start<0)start=b;
+      lastHit=b;hits++;weightSum+=sum;
+      const base=horiz?rMinY:rMinX;
+      coordSum+=c0*(base+(a-1.5)*cell)+c1*(base+(a-.5)*cell)+c2*(base+(a+.5)*cell);
+     }else if(start>=0&&b-lastHit>gapCells){flush();}
+    }
+    flush();
+   }
+   runs.sort((p,q)=>p.pos-q.pos);
+   const bands=[];
+   for(const r of runs){
+    const prev=bands[bands.length-1];
+    if(prev&&Math.abs(r.pos-prev.pos)<=Math.max(.22,cell*2.4)){prev.items.push(r);prev.w+=r.w;prev.pos=(prev.pos*(prev.w-r.w)+r.pos*r.w)/prev.w;}
+    else bands.push({pos:r.pos,w:r.w,items:[r]});
+   }
+   const merged=[];
+   for(const band of bands){
+    const ivs=band.items.slice().sort((a,b)=>a.s-b.s),out=[];
+    for(const iv of ivs){
+     const last=out[out.length-1];
+     if(last&&iv.s<=last.e+.28)last.e=Math.max(last.e,iv.e);
+     else out.push({s:iv.s,e:iv.e});
+    }
+    for(const iv of out){
+     if(iv.e-iv.s>=minWallLen){
+      if(horiz)merged.push({a:point(iv.s,band.pos),b:point(iv.e,band.pos)});
+      else merged.push({a:point(band.pos,iv.s),b:point(band.pos,iv.e)});
+     }
+    }
+   }
+   return merged;
+  };
+  const hSegs=extractRuns(true),vSegs=extractRuns(false);
+  rawWalls=[...hSegs,...vSegs];
+  // Snap wall endpoints to nearby perpendicular walls or endpoints so corners and T-junctions close cleanly.
+  const snapDist=.22;
+  for(const seg of rawWalls){
+   for(const k of ["a","b"]){
+    const pt=seg[k];
+    for(const other of rawWalls){
+     if(other===seg)continue;
+     for(const ok of ["a","b"])if(length(pt,other[ok])<snapDist){pt.x=other[ok].x;pt.y=other[ok].y;}
+    }
+   }
+  }
+  for(const seg of rawWalls){
+   const isH=Math.abs(seg.a.y-seg.b.y)<1e-4,isV=Math.abs(seg.a.x-seg.b.x)<1e-4;
+   for(const k of ["a","b"]){
+    const pt=seg[k];
+    for(const other of rawWalls){
+     if(other===seg)continue;
+     const oH=Math.abs(other.a.y-other.b.y)<1e-4,oV=Math.abs(other.a.x-other.b.x)<1e-4;
+     if(isV&&oH&&pt.x>=Math.min(other.a.x,other.b.x)-snapDist&&pt.x<=Math.max(other.a.x,other.b.x)+snapDist&&Math.abs(pt.y-other.a.y)<snapDist)pt.y=other.a.y;
+     if(isH&&oV&&pt.y>=Math.min(other.a.y,other.b.y)-snapDist&&pt.y<=Math.max(other.a.y,other.b.y)+snapDist&&Math.abs(pt.x-other.a.x)<snapDist)pt.x=other.a.x;
+    }
+   }
+  }
+ }
+ let fallbackEnvelope=false;
+ if(rawWalls.length<3||mode==="envelope"){
+  fallbackEnvelope=mode!=="envelope";
+  rawWalls=[
+   {a:point(envX0,envY0),b:point(envX1,envY0)},
+   {a:point(envX1,envY0),b:point(envX1,envY1)},
+   {a:point(envX1,envY1),b:point(envX0,envY1)},
+   {a:point(envX0,envY1),b:point(envX0,envY0)}
+  ];
+ }
+ const walls=[],openings=[],seenKeys=new Set();
+ const doorGaps=[];
+ // Bridge collinear doorway-sized gaps (0.55-1.45 m) on the same wall line into a continuous wall + door opening.
+ const groupCollinear=(segs,horiz)=>{
+  const buckets=[];
+  for(const s of segs){
+   const isH=Math.abs(s.a.y-s.b.y)<1e-4,isV=Math.abs(s.a.x-s.b.x)<1e-4;
+   if((horiz&&!isH)||(!horiz&&!isV))continue;
+   const coord=horiz?s.a.y:s.a.x;
+   const lo=horiz?Math.min(s.a.x,s.b.x):Math.min(s.a.y,s.b.y);
+   const hi=horiz?Math.max(s.a.x,s.b.x):Math.max(s.a.y,s.b.y);
+   let b=buckets.find(v=>Math.abs(v.coord-coord)<.05);
+   if(!b){b={coord,ivs:[]};buckets.push(b);}
+   b.ivs.push({lo,hi});
+  }
+  const out=[];
+  for(const b of buckets){
+   b.ivs.sort((p,q)=>p.lo-q.lo);
+   const merged=[];
+   for(const iv of b.ivs){
+    const prev=merged[merged.length-1];
+    const gap=prev?iv.lo-prev.hi:Infinity;
+    if(prev&&gap>=.55&&gap<=1.45&&prev.hi-prev.lo>=.45&&iv.hi-iv.lo>=.45){
+     doorGaps.push({horiz,coord:b.coord,center:(prev.hi+iv.lo)/2,width:clamp(round(gap,2),.6,1.4)});
+     prev.hi=iv.hi;
+    }else if(prev&&gap<.55){
+     prev.hi=Math.max(prev.hi,iv.hi);
+    }else merged.push({lo:iv.lo,hi:iv.hi});
+   }
+   for(const iv of merged){
+    out.push(horiz?{a:point(iv.lo,b.coord),b:point(iv.hi,b.coord)}:{a:point(b.coord,iv.lo),b:point(b.coord,iv.hi)});
+   }
+  }
+  return out;
+ };
+ const finalRaw=rawWalls.length>=3&&!fallbackEnvelope&&mode!=="envelope"
+  ?[...groupCollinear(rawWalls,true),...groupCollinear(rawWalls,false)]
+  :rawWalls;
+ for(const seg of finalRaw){
+  if(length(seg.a,seg.b)<.2)continue;
+  const k1=round(seg.a.x,1)+","+round(seg.a.y,1)+"|"+round(seg.b.x,1)+","+round(seg.b.y,1);
+  const k2=round(seg.b.x,1)+","+round(seg.b.y,1)+"|"+round(seg.a.x,1)+","+round(seg.a.y,1);
+  if(seenKeys.has(k1)||seenKeys.has(k2))continue;seenKeys.add(k1);
+  walls.push(wall([seg.a.x,seg.a.y],[seg.b.x,seg.b.y],{height:wallHeight,thickness:.13}));
+  if(walls.length>=OBJECT_LIMITS.walls)break;
+ }
+ const b=getBounds({walls});
+ const shiftX=b.minX,shiftY=b.minY;
+ for(const w of walls){w.a.x=round(w.a.x-shiftX,2);w.a.y=round(w.a.y-shiftY,2);w.b.x=round(w.b.x-shiftX,2);w.b.y=round(w.b.y-shiftY,2);}
+ for(const g of doorGaps){
+  const p=g.horiz?point(g.center-shiftX,g.coord-shiftY):point(g.coord-shiftX,g.center-shiftY);
+  const w=walls.find(v=>distancePointSegment(p,v.a,v.b).distance<.06);
+  if(w&&openings.length<OBJECT_LIMITS.openings){
+   const len=length(w.a,w.b),hit=distancePointSegment(p,w.a,w.b),dw=clamp(g.width,.6,Math.min(1.4,len*.8));
+   const cand={id:uid(),wallId:w.id,type:"door",width:dw,offset:clamp(hit.t*len,dw/2,len-dw/2),height:clamp(Math.min(2.1,w.height),.3,w.height),sill:0,floor:0};
+   if(openingFits(cand,openings))openings.push(cand);
+  }
+ }
+ const pStep=Math.max(1,Math.floor(sCount/2400)),previewPoints=[];
+ for(let i=0;i<sCount;i+=pStep)previewPoints.push(round(rotU[i]-shiftX,3),round(rotV[i]-shiftY,3));
+ const outBounds=getBounds({walls});
+ return {
+  walls,openings,furniture:[],measurements:[],wallHeight,dominantAngleDeg:round(bestAngle,1),
+  bounds:outBounds,previewPoints,
+  stats:{sourcePoints:scan.rawCount||count,slicePoints:sCount,wallsDetected:walls.length,openingsDetected:openings.length,furnitureDetected:0,fallbackEnvelope,upAxis,unitScale,structured:false}
+ };
+}
+function sampleLidarObj(){
+ const W=6.4,D=4.8,H=2.7,rad=14*Math.PI/180,ca=Math.cos(rad),sa=Math.sin(rad);
+ const lines=["# Easy3DHome synthetic iPhone LiDAR room scan (Y-up meters, rotated 14 deg)"];
+ let seed=42;const jitter=()=>{seed=(seed*1664525+1013904223)>>>0;return ((seed/4294967296)-.5)*.02;};
+ const emit=(x,y,z)=>{const rx=x*ca-z*sa,rz=x*sa+z*ca;lines.push("v "+(rx+jitter()).toFixed(4)+" "+(y+jitter()*.5).toFixed(4)+" "+(rz+jitter()).toFixed(4));};
+ const wallPts=(x0,z0,x1,z1)=>{
+  const len=Math.hypot(x1-x0,z1-z0),steps=Math.max(8,Math.round(len*14));
+  for(let i=0;i<=steps;i++){const t=i/steps,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;for(let h=.1;h<=H-.05;h+=.32)emit(x,h,z);}
+ };
+ wallPts(0,0,W,0);wallPts(W,0,W,D);wallPts(W,D,0,D);wallPts(0,D,0,0);
+ // Interior divider wall at x=2.6 with doorway gap from z=2.8 to z=3.8.
+ wallPts(2.6,0,2.6,2.8);wallPts(2.6,3.8,2.6,D);
+ for(let x=.2;x<W;x+=.45)for(let z=.2;z<D;z+=.45){emit(x,0,z);emit(x,H,z);}
+ return lines.join("\n");
+}
+
+const api={OBJECT_LIMITS,BLUETOOTH_PROFILES,parseBluetoothText,parseBluetoothPayload,parseZipEntries,parseLidarScan,extractFloorPlanFromScan,sampleLidarObj,cleanPlanMeta,niceScale,planSymbols,planAreas,doorSwingGeometry,doorSwingWarnings,imageLooksComplete,cleanBrand,cleanClient,cleanTraces,cleanBudget,budgetSummary,currencies,shoppingKey,cleanShopping,shoppingSummary,csvCell,furnitureGap,clearanceWarnings,units,unitValue,parseUnit,formatLength,formatArea,SCHEMA,VERSION,catalog,clamp,round,clipText,uid,point,length,midpoint,lerp,distancePointSegment,segmentsIntersect,segmentDistance,openingFits,furnitureCorners,furnitureClearances,furnitureOverlap,inPoly,empty,wall,demo,home,house,validate,sanitize,getBounds,fileExport,fileImport};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
 root.EasyHomeCore=api;
 })(typeof window!=="undefined"?window:globalThis);

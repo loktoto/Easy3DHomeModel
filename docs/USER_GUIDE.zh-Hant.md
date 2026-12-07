@@ -38,6 +38,8 @@
 | 想做甚麼？ | 操作方法 |
 | --- | --- |
 | 匯入現有圖則 | 在專案內選圖片描圖，以已知距離標定比例，再調整透明度。 |
+| 連接藍牙測距儀 | 打開「藍牙測距」連接 Leica DISTO、Bosch GLM／PLR 或 BLE 串口測距儀（Chrome／Edge／Android／iOS Bluefy），或於 iPhone 使用藍牙鍵盤模式／貼上讀數，支援連續建牆或直接改尺寸。 |
+| 匯入 iPhone LiDAR 掃描 | 打開「LiDAR 掃描」匯入 Polycam、Scaniverse、3d Scanner App 或 Apple RoomPlan 匯出的 OBJ、PLY、GLB、STL、XYZ、USDA、USDZ 或 JSON 檔案，自動轉為可編輯牆身；亦支援 WebXR AR 及相機拍照描圖。 |
 | 計算裝修費 | 打開傢俬購物清單或裝修預算，輸入數量、價格及預備金，可匯出 CSV。 |
 | 匯出圖片或圖則 | 選 PNG 或 PDF 工具，設定尺寸／比例、預覽及核對實際列印比例。 |
 | 檢查空間 | 使用圖則檢查、碰撞及距離提示；圖則標註包含面積估算、指北針、比例尺及門窗資料。 |

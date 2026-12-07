@@ -41,6 +41,8 @@ Open **Projects** to find the advanced tools. The following are included in the 
 | Task | How to start |
 | --- | --- |
 | Start from an existing floor plan | Open image tracing, select a local picture, mark two points at a known distance, set scale and opacity. |
+| Measure with a Bluetooth laser meter | Open **BT Meter** to connect Leica DISTO, Bosch GLM/PLR or BLE UART meters (Chrome/Edge/Android/Bluefy), or use Bluetooth HID keyboard / paste on iPhone. Chain walls step-by-step or update selected items. |
+| Import an iPhone LiDAR / 3D scan | Open **LiDAR Scan** to import `.obj`, `.ply`, `.glb`, `.stl`, `.xyz`, `.usda`, `.usdz` (text/RoomPlan) or Apple RoomPlan `.json` exports from Polycam, Scaniverse or 3d Scanner App, or use WebXR AR / camera photo tracing. |
 | Estimate costs | Open the shopping list or renovation budget; enter prices, quantities and contingency, then export CSV. |
 | Export a picture or print | Choose PNG export or the scaled PDF tool, select size/scale, preview and check the printed calibration. |
 | Inspect geometry | Open Check for clearance/collision warnings; use plan annotations for area estimates, compass, scale and openings. |

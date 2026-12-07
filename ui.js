@@ -28,6 +28,8 @@
     redoButton: "i-redo",
     snapButton: "i-magnet",
     dimsButton: "i-ruler",
+    bluetoothButton: "i-bluetooth",
+    lidarButton: "i-lidar",
     helpButton: "i-help",
     templatesButton:"i-2d", traceButton:"i-wall", planStatsButton:"i-ruler",
     exportPngButton:"i-download", pdfButton:"i-download", versionsButton:"i-layers",
@@ -37,7 +39,8 @@
   const ORDER = [
     "view2d", "view3d", "addFurnitureButton", "buildButton", "checkButton",
     "projectsButton", "exportButton", "fitButton", "undoButton", "redoButton",
-    "snapButton", "dimsButton", "templatesButton", "traceButton", "planStatsButton",
+    "snapButton", "dimsButton", "bluetoothButton", "lidarButton",
+    "templatesButton", "traceButton", "planStatsButton",
     "exportPngButton", "pdfButton", "versionsButton", "shoppingButton", "budgetButton",
     "cutaway", "helpButton", "themeToggle"
   ];
