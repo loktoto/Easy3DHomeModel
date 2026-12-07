@@ -4,7 +4,7 @@
 
 ## Open the planner
 
-Try the [official online planner](https://easy3dhome.pages.dev/). On a computer you can instead [download the ZIP](https://github.com/loktoto/Easy3DHomeModel/releases/latest/download/Easy3DHome-offline.zip), extract it and open `index.html`. Do not open the HTML directly inside the ZIP or move it away from the accompanying files. The online editor requires no account. Access to this private GitHub repository is required to download release files; once extracted, the editor needs neither an account nor a terminal.
+Try the [official online planner](https://easy3dhome.pages.dev/). On a computer you can instead [download the ZIP](https://github.com/loktoto/Easy3DHomeModel/releases/latest/download/Easy3DHome-offline.zip), extract it and open `index.html`. Do not open the HTML directly inside the ZIP or move it away from the accompanying files. The online editor requires no account. The GitHub repository is public; once extracted, the editor needs neither an account nor a terminal.
 
 ## Your first design
 
@@ -51,6 +51,11 @@ Open **Projects** to find the advanced tools. The following are included in the 
 3. **Preview and save.** Check the dimensions, then create a new project or append the walls to the active floor. Use **Replace current floor** when you intend to replace its current geometry. The scan is processed locally.
 
 Direct RoomPlan capture runs in a native iPhone or iPad app. The web editor supports corner-by-corner WebXR capture on browsers with immersive AR, hit testing and a DOM overlay. [Apple RoomPlan](https://developer.apple.com/augmented-reality/roomplan/) · [Web Bluetooth compatibility](https://developer.mozilla.org/en-US/docs/Web/API/Web_Bluetooth_API) · [Polycam export formats](https://learn.poly.cam/hc/en-us/articles/36655587097620-How-to-Use-Space-Mode-with-LiDAR-enabled-devices).
+
+### Additional planning tools
+
+| Task | How to start |
+| --- | --- |
 | Estimate costs | Open the shopping list or renovation budget; enter prices, quantities and contingency, then export CSV. |
 | Export a picture or print | Choose PNG export or the scaled PDF tool, select size/scale, preview and check the printed calibration. |
 | Inspect geometry | Open Check for clearance/collision warnings; use plan annotations for area estimates, compass, scale and openings. |
@@ -62,7 +67,7 @@ Never rely on area estimates, collision checks or PDF scale as a certified surve
 
 ## Troubleshooting and FAQ
 
-**Do I need GitHub?** Not for the online editor. Repository access is required for the GitHub ZIP, issues and contributions.
+**Do I need GitHub?** Not for the online editor. The public ZIP is available without signing in; sign in to report issues or contribute.
 
 **The web demo does not load.** Try the extracted ZIP on a computer. Online deployment status is tracked in [#30](https://github.com/loktoto/Easy3DHomeModel/issues/30).
 
