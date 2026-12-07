@@ -1,3 +1,5 @@
-# Per-PR acceptance gate
+# Review changes before merging
 
-Every PR must pass build/unit and Playwright Chromium + mobile WebKit. Download `easy-home-3d-e2e-chromium`, `easy-home-3d-e2e-webkit` and `easy-home-3d-e2e-report` from the exact head SHA Actions run and inspect actual desktop/mobile screenshots. Keep source and packaged-site evidence separate during release dry runs. A missing, inaccessible or overwritten required artifact blocks approval; do not treat an older run as current. Landing tests capture each language before navigation; successful tests also produce screenshots. Record SHA, run links, visual findings, and defects in the PR. A green run alone is not visual approval. Never merge while a required screenshot is missing or a material visual defect is unresolved. Mobile WebKit is emulated, not physical iPhone hardware. Do not close linked feature issues until accepted and merged.
+The [release verifier](../scripts/verify-release.py) runs the artifact and browser checks, and the [workflows](../.github/workflows/) produce CI evidence. Review desktop and mobile screenshots from the revision being merged. Describe material visual defects or device limitations in the pull request. Use physical hardware for claims about real-device behavior.
+
+[Testing evidence](TESTING.md) · [Release guide](RELEASING.md).

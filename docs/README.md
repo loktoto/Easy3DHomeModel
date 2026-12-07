@@ -11,3 +11,5 @@ Start with the guide that matches your goal.
 | [Report a problem](https://github.com/loktoto/Easy3DHomeModel/issues/new/choose) | [UX audit](UX_E2E_AUDIT.md) · [Free product model](PRODUCT_LAUNCH.md) |
 
 [Back to Easy3DHome](../README.md)
+
+[Instruction audit and evaluation](../evidence/instruction-audit-2026-12-07/README.md)
