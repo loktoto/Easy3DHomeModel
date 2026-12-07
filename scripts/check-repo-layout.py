@@ -5,8 +5,8 @@ import subprocess, collections, json, zipfile
 root=Path(__file__).resolve().parents[1]
 files=subprocess.check_output(["git","ls-files","-z"],cwd=root).decode().split("\0")
 categories=collections.defaultdict(list)
-runtime={"index.html","style.css","studio.webp","app.js","ui.js","core.js","renderer.js","i18n.js","cloud.js","cloud-config.js"}
-root_config={".gitignore",".nojekyll","package.json","playwright.config.mjs","playwright.docs.config.mjs","robots.txt","sitemap.xml"}
+runtime={"index.html","404.html","style.css","studio.webp","app.js","ui.js","core.js","renderer.js","i18n.js","cloud.js","cloud-config.js"}
+root_config={".gitattributes",".gitignore",".nojekyll","AGENTS.md","package.json","playwright.config.mjs","playwright.docs.config.mjs","robots.txt","sitemap.xml"}
 for p in filter(None,files):
     if p in runtime: group="runtime"
     elif p=="easy-home-3d-standalone.html": group="generated"
@@ -23,7 +23,12 @@ site=root/"dist/site"
 expected=runtime|{"robots.txt","sitemap.xml",".nojekyll","version.json","easy-home-3d-standalone.html","easy-home-3d-convika.zip"}|{p for p in categories["landing"]}
 actual={p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file()}
 assert actual==expected,(actual-expected,expected-actual)
+for path in runtime-{"cloud-config.js"}:
+    assert (site/path).read_bytes()==(root/path).read_bytes(),("Unexpected public asset change",path)
+public_cloud=b"window.Easy3DHomeCloudConfig = null;\n"
+assert (site/"cloud-config.js").read_bytes()==public_cloud,"Public site must default to local-only use"
 standalone=(site/"easy-home-3d-standalone.html").read_bytes()
+assert b'<script>\n'+public_cloud in standalone,"Standalone must default to local-only use"
 assert standalone==(root/"easy-home-3d-standalone.html").read_bytes(),"Regenerate tracked standalone from modular sources"
 with zipfile.ZipFile(site/"easy-home-3d-convika.zip") as z:
     assert z.namelist()==["index.html"] and z.read("index.html")==standalone

@@ -1,4 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
+const port = Number(process.env.PLAYWRIGHT_PORT || 4173);
+const deployedBaseURL = process.env.PLAYWRIGHT_BASE_URL;
+const baseURL = deployedBaseURL || `http://127.0.0.1:${port}`;
+const python = process.platform === 'win32' ? 'python' : 'python3';
 export default defineConfig({
   testDir: './tests/e2e',
   timeout: 60000,
@@ -7,10 +11,10 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 2 : undefined,
   reporter: [['list'], ['html', {open:'never'}]],
-  use: { baseURL:'http://127.0.0.1:4173', trace:'retain-on-failure', screenshot:'on' },
+  use: { baseURL, trace:'retain-on-failure', screenshot:'on' },
   projects: [
     {name:'desktop-chromium', use:{...devices['Desktop Chrome'],viewport:{width:1440,height:900}}},
     {name:'mobile-webkit', use:{...devices['iPhone 13'],viewport:{width:390,height:844}}}
   ],
-  webServer:{ command:process.env.TEST_PACKAGED_SITE ? 'python3 -m http.server 4173 --bind 127.0.0.1 --directory dist/site' : 'python3 -m http.server 4173 --bind 127.0.0.1', url:'http://127.0.0.1:4173', reuseExistingServer: !process.env.CI,timeout:30000}
+  webServer:deployedBaseURL ? undefined : { command:`${python} -m http.server ${port} --bind 127.0.0.1${process.env.TEST_PACKAGED_SITE ? ' --directory dist/site' : ''}`, url:baseURL, reuseExistingServer: !process.env.CI,timeout:30000}
 });

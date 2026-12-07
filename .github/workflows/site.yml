@@ -28,23 +28,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check JavaScript syntax
-        run: |
-          node --check core.js
-          node --check renderer.js
-          node --check app.js
-          node --check ui.js
-      - name: Run geometry and backup tests
-        run: node --test tests/*.test.cjs
-      - name: Build standalone Convika HTML and ZIP
-        run: python3 scripts/build-single.py
-      - name: Build allow-listed public website
-        run: python3 scripts/build-site.py
-      - name: Validate and package the release Worker
-        run: |
-          python3 scripts/check-repo-layout.py
-          node --test tests/worker-release.test.mjs
-          node scripts/build-worker.mjs
+      - name: Verify and package the public release
+        run: python3 scripts/verify-release.py
       - name: Upload versioned Worker module
         uses: actions/upload-artifact@v4
         with:

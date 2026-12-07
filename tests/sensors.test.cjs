@@ -72,13 +72,16 @@ test("Bluetooth binary BLE payload parser decodes Leica DISTO, Bosch MT, Nordic 
   assert.equal(leica.format, "leica-float32");
   assert.ok(Math.abs(leica.meters - 4.275) < 0.001);
 
-  const boschBuf = new Uint8Array(16);
-  boschBuf[0] = 0xc0;
-  boschBuf[1] = 0x55;
-  new DataView(boschBuf.buffer).setFloat32(7, 6.12, true);
-  const bosch = G.parseBluetoothPayload(boschBuf, { uuid: G.BLUETOOTH_PROFILES.bosch.notify });
+  const boschBuf = Uint8Array.from(Buffer.from("c055100a086a00dcd7c13f4ed1c13fc6dcc13f3c", "hex"));
+  const boschOptions = { uuid: G.BLUETOOTH_PROFILES.bosch.notify };
+  const bosch = G.parseBluetoothPayload(boschBuf, boschOptions);
   assert.equal(bosch.format, "bosch-mt");
-  assert.ok(Math.abs(bosch.meters - 6.12) < 0.001);
+  assert.ok(Math.abs(bosch.meters - 1.5144) < 0.001);
+  for (const state of [0x01, 0x11, 0x21, 0x58]) {
+    const nonDistance = boschBuf.slice();
+    nonDistance[3] = state;
+    assert.equal(G.parseBluetoothPayload(nonDistance, boschOptions), null);
+  }
 
   const asciiBytes = new TextEncoder().encode("L: 2.910 m\n");
   const uart = G.parseBluetoothPayload(asciiBytes, { uuid: G.BLUETOOTH_PROFILES.nordic.notify });
@@ -91,6 +94,7 @@ test("Bluetooth binary BLE payload parser decodes Leica DISTO, Bosch MT, Nordic 
   assert.equal(mm.meters, 3.84);
 
   assert.equal(G.parseBluetoothPayload(new Uint8Array([0x00, 0x01])), null);
+  assert.equal(G.parseBluetoothPayload(new Uint8Array(12), { protocol: "uint16-mm" }), null);
 });
 
 test("LiDAR sample OBJ extracts rotated room walls, doorway opening, and valid enclosed areas", () => {
@@ -211,6 +215,14 @@ test("Apple RoomPlan JSON and USDZ / USDA containers parse cleanly", () => {
   assert.equal(rpRes.furniture.length, 1);
   assert.equal(rpRes.furniture[0].type, "sofa");
   assert.deepEqual(G.validate({ walls: rpRes.walls, openings: rpRes.openings, furniture: rpRes.furniture, measurements: [] }), []);
+
+  for (const surface of [...roomPlan.walls, ...roomPlan.windows, ...roomPlan.doors]) {
+    surface.transform[13] -= 1.5;
+    const flat = surface.transform;
+    surface.transform = [0, 4, 8, 12].map(i => flat.slice(i, i + 4));
+  }
+  const shifted = G.extractFloorPlanFromScan(G.parseLidarScan(JSON.stringify(roomPlan), "CapturedRoom.json"));
+  assert.ok(Math.abs(shifted.openings.find(o => o.type === "window").sill - 0.9) < 0.001);
 
   const usda = `#usda 1.0\ndef Mesh "Room" {\n point3f[] points = [(0,0.8,0),(4,0.8,0),(4,0.8,3),(0,0.8,3),(2,0.8,0),(2,0.8,3),(0,1.6,0),(4,1.6,0),(4,1.6,3),(0,1.6,3),(0,2.5,0),(4,2.5,3),(0,0,0),(4,0,3)]\n}`;
   const usdzValid = makeStoredZip([{ name: "room.usda", data: usda }]);

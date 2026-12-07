@@ -131,6 +131,23 @@ test("Bluetooth laser meter: Web BLE GATT notifications, HID input, room chainin
   await page.locator("#btQuickInput").fill("3.6 m");
   await page.locator("#btAddReading").click();
   await expect.poll(async () => (await activeData(page))?.measurements?.length ?? 0).toBe(1);
+  await page.locator('[data-close="bluetoothDialog"]').last().click();
+  await page.locator("#lidarButton").click();
+  const scanWorker = page.waitForEvent("worker");
+  await page.locator("#lidarFile").setInputFiles({
+    name: "room.obj",
+    mimeType: "text/plain",
+    buffer: Buffer.from(await page.evaluate(() => window.EasyHomeCore.sampleLidarObj())),
+  });
+  expect((await scanWorker).url()).toMatch(/^blob:/);
+  await expect(page.locator("#lidarImportNew")).toBeEnabled();
+  await page.locator("#lidarFile").setInputFiles({
+    name: "invalid.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{ bad"),
+  });
+  await expect(page.locator("#lidarStatus")).toContainText("failed");
+  await expect(page.locator("#lidarImportNew")).toBeDisabled();
   expect(external).toEqual([]);
   expect(errors).toEqual([]);
 });

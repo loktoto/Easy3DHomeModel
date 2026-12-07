@@ -25,10 +25,10 @@ A free, open-source planner for apartments and multi-floor homes. Open it in you
 
 | Online | Offline |
 | --- | --- |
-| [Open Easy3DHome](https://easy3dhome.pages.dev/) | [Download the ZIP (repository access required)](https://github.com/loktoto/Easy3DHomeModel/releases/latest/download/Easy3DHome-offline.zip) |
+| [Open Easy3DHome](https://easy3dhome.pages.dev/) | [Download the ZIP](https://github.com/loktoto/Easy3DHomeModel/releases/latest/download/Easy3DHome-offline.zip) |
 | Use a modern browser. No account required. | Extract the entire folder, then open `index.html`. |
 
-Use the planner at [easy3dhome.pages.dev](https://easy3dhome.pages.dev/) without signing in. The [GitHub release page](https://github.com/loktoto/Easy3DHomeModel/releases/latest) and offline ZIP require repository access; once you have the ZIP, the editor runs locally without signing in. [Deployment status](https://easy3dhome.pages.dev/version.json). Existing users of the [legacy URL](https://easy-home-3d-open-source.bballinbrowser-loktoto.workers.dev/) should export their projects as JSON there and import them on the new site; browser storage is isolated by origin. The legacy site remains available.
+Use the planner or open the downloaded editor without signing in. If you saved a plan on the [legacy site](https://easy-home-3d-open-source.bballinbrowser-loktoto.workers.dev/), export it as JSON there and import it on the current site. [Deployment status](https://easy3dhome.pages.dev/version.json).
 
 ## From a rough sketch to a measured plan
 
@@ -44,7 +44,7 @@ Use the planner at [easy3dhome.pages.dev](https://easy3dhome.pages.dev/) without
 | **Save your work** — local autosave and JSON backups | **Share a picture** — high-resolution PNG export |
 | **Trace an existing plan** — calibrate an image with a known distance | **Print a plan** — scaled PDF and optional report branding |
 | **Estimate costs** — furniture shopping list and renovation budget | **Manage projects** — client details and local version history |
-| **Bluetooth laser metering** — Leica DISTO, Bosch GLM, BLE & HID input | **LiDAR scan import** — iPhone/iPad Pro OBJ, PLY, GLB, USDA, USDZ, RoomPlan JSON & WebXR AR |
+| **Laser metering** — Bluetooth LE profiles, keyboard mode and manual entry | **LiDAR scan import** — turn exports from your iPhone or iPad into editable plans |
 | **Check your layout** — clearance and collision warnings | **Plan annotations** — area estimates, north arrow, scale and openings |
 | **Choose your preferences** — light/dark themes and m/cm/mm/ft-in units | **Work in your language** — nine editor language options (six in beta) |
 
@@ -61,6 +61,16 @@ Use the planner at [easy3dhome.pages.dev](https://easy3dhome.pages.dev/) without
 3. **Check and save.** Switch to 3D to inspect the layout, then export a JSON backup.
 
 [Read the beginner guide →](docs/USER_GUIDE.md)
+
+## Start from a real room
+
+**Use a laser meter.** Open **Bluetooth Meter** in Chrome or Edge and take a reading with a compatible meter. Assign it to a wall, furniture, an opening or a trace calibration. On iPhone and iPad, use your meter's keyboard mode if it has one, or enter the reading.
+
+**Bring in an iPhone LiDAR scan.** Export a RoomPlan JSON or a metric OBJ, PLY, or GLB from your scanning app. Open **LiDAR Scan** to preview the walls and create a project. Try **Load Sample LiDAR Scan** with no equipment. Scans are processed on your device. [Supported formats and device setup](docs/USER_GUIDE.md#measure-and-import-a-real-room).
+
+<img src="evidence/v1.2.0-sample-scan-3d.png" alt="Example scan imported as an editable room with five walls and a doorway" width="900">
+
+*Built-in sample scan after import, shown in the 3D editor.*
 
 ## Free and open source. Always.
 

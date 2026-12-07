@@ -15,14 +15,19 @@ out = dist / "release"
 if out.exists():
     shutil.rmtree(out)
 out.mkdir(parents=True)
+
+def add_file(archive, path, name):
+    archive.writestr(zipfile.ZipInfo(name), path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+
+
 subprocess.run([sys.executable, str(root / "scripts/build-single.py")], cwd=root, check=True)
 standalone = dist / "easy-home-3d.html"
 if not standalone.is_file() or not standalone.stat().st_size:
     raise SystemExit("Standalone build missing")
 shutil.copyfile(standalone, out / "Easy3DHome.html")
 with zipfile.ZipFile(out / "Easy3DHome-offline.zip", "w", zipfile.ZIP_DEFLATED) as z:
-    z.write(standalone, "index.html")
-    z.write(root / "LICENSE", "LICENSE")
+    add_file(z, standalone, "index.html")
+    add_file(z, root / "LICENSE", "LICENSE")
 site_builder = root / "scripts/build-site.py"
 if site_builder.is_file():
     subprocess.run([sys.executable, str(site_builder)], cwd=root, check=True)
@@ -34,7 +39,7 @@ if site_builder.is_file():
     with zipfile.ZipFile(out / "Easy3DHome-web.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for p in sorted(site.rglob("*")):
             if p.is_file():
-                z.write(p, p.relative_to(site).as_posix())
+                add_file(z, p, p.relative_to(site).as_posix())
 elif os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
     raise SystemExit("Integrated allow-listed public site builder required")
 for p in out.glob("*.zip"):
