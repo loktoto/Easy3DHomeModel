@@ -12,8 +12,7 @@ A free, open-source planner for apartments and multi-floor homes. Open it in you
 [User guide](docs/USER_GUIDE.md) · [繁體中文教學](docs/USER_GUIDE.zh-Hant.md) · [Help](#need-help) · [Support](#support-the-project)
 
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Build](https://github.com/loktoto/Easy3DHomeModel/actions/workflows/site.yml/badge.svg)](https://github.com/loktoto/Easy3DHomeModel/actions/workflows/site.yml)
-[![Browser tests](https://github.com/loktoto/Easy3DHomeModel/actions/workflows/e2e.yml/badge.svg)](https://github.com/loktoto/Easy3DHomeModel/actions/workflows/e2e.yml)
+[![Latest release](https://img.shields.io/github/v/release/loktoto/Easy3DHomeModel)](https://github.com/loktoto/Easy3DHomeModel/releases/latest)
 
 <img src="evidence/v1.1.0-two-floor-3d.png" alt="Actual 3D editor showing a two-floor home" width="900">
 
