@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 function scenarioFor(runId, attempt) {
-  const idDigits = String(runId).replace(/\D/g, '') || String(Date.now());
+  const idDigits = String(runId).replace(/\D/g, '') || '0';
   const attemptNumber = Math.max(1, Number(attempt) || 1);
   // GitHub run IDs are unique. Combining the attempt keeps reruns distinct too.
   const seed = BigInt(idDigits) * 100000n + BigInt(attemptNumber);
@@ -199,7 +199,8 @@ const journeys = [
   },
 ];
 
-const runId = process.env.E2E_SCENARIO_ID || process.env.GITHUB_RUN_ID || Date.now();
+// Local discovery and workers must register the same test title and scenario.
+const runId = process.env.E2E_SCENARIO_ID || process.env.GITHUB_RUN_ID || '0';
 const attempt = process.env.E2E_SCENARIO_ATTEMPT || process.env.GITHUB_RUN_ATTEMPT || 1;
 const scenario = scenarioFor(runId, attempt);
 // The run ID advances each scheduled occurrence; do not use the 100,000x geometry seed here.
