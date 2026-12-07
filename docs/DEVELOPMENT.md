@@ -12,16 +12,20 @@ The root files are intentionally kept in place: the static deployment, standalon
 | `i18n.js` | UI language catalog |
 | `core.js` | Geometry, data model, safe serialization |
 | `renderer.js` | 2D drawing and 3D rendering |
-| `app.js` | Editor interactions, local storage and projects |
+| `app.js` / `ui.js` | Editor interactions, local storage and projects |
 | `cloud.js` / `cloud-config.js` | Optional cloud client and public configuration |
 | `backend/` | Self-hosted database migrations; never deploy as static assets |
-| `easy-home-3d-standalone.html` | Checked-in standalone snapshot; do not assume parity with modular source |
+| `easy-home-3d-standalone.html` | Generated standalone snapshot; CI verifies parity with modular source and offline ZIP |
 | `welcome/` | Product landing pages and language variants |
 | `scripts/` | Standalone build tooling |
 | `tests/` | Node unit and Playwright browser tests |
 | `evidence/` | Historical screenshots, synthetic plans and QA reports |
 | `docs/` | User and contributor documentation |
 | `.github/workflows/` | CI and conditional Pages deployment |
+
+## Architecture
+
+Native HTML/CSS and JavaScript, separate geometry and serialization, and Canvas 2D/perspective 3D rendering. Browser storage and JSON backups support local-first use; optional Supabase/PostgreSQL cloud services are separate from the public static deployment. The core editor has no npm runtime dependencies. This is a lightweight planning renderer, not a photorealistic or certified CAD engine.
 
 ## Run and test
 
@@ -32,6 +36,7 @@ node --check i18n.js
 node --check core.js
 node --check renderer.js
 node --check app.js
+node --check ui.js
 npm install
 npm run test:unit
 npm run build
@@ -44,8 +49,8 @@ The Python builder generates `dist/easy-home-3d.html` and `dist/easy-home-3d-con
 ## Deployment
 
 - **GitHub Pages:** repository owners can enable Settings → Pages → Build and deployment → Source: GitHub Actions. The existing workflow checks whether Pages is enabled before publishing. Expected URL: https://loktoto.github.io/Easy3DHomeModel/ — not confirmed live as of 27 November 2026.
-- **Cloudflare:** existing demo at https://easy-home-3d-open-source.bballinbrowser-loktoto.workers.dev/; verify deployment revision before promoting it.
-- **Other static hosts:** run `python3 scripts/build-site.py` and deploy only `dist/site/`, or build a single HTML file. Never publish the whole checkout. For third-party HTML hosting such as [Convika](https://convika.com/zh-hant/), upload the built HTML or ZIP using your own account, publish and test the actual public page. Private previews may disable JavaScript. No third-party publication is implied.
+- **Cloudflare:** primary site at https://easy3dhome.pages.dev/. Check its /version.json against the approved commit. Legacy Worker remains available for origin-specific data migration. See [Worker release](maintainers/WORKER_RELEASE.md).
+- **Other static hosts:** run `python3 scripts/build-site.py` and deploy only `dist/site/`, or build a single HTML file. Never publish the whole checkout.
 
 Production readiness is tracked in [#30](https://github.com/loktoto/Easy3DHomeModel/issues/30). Verify all public links, editor entry points, language landing pages, mobile/desktop navigation and rollback before release.
 

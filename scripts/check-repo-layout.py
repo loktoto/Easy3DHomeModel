@@ -6,7 +6,7 @@ root=Path(__file__).resolve().parents[1]
 files=subprocess.check_output(["git","ls-files","-z"],cwd=root).decode().split("\0")
 categories=collections.defaultdict(list)
 runtime={"index.html","style.css","studio.webp","app.js","ui.js","core.js","renderer.js","i18n.js","cloud.js","cloud-config.js"}
-root_config={".gitignore",".nojekyll","package.json","playwright.config.mjs","playwright.docs.config.mjs","robots.txt","sitemap.xml"}
+root_config={".gitignore",".nojekyll","package.json","playwright.config.mjs","robots.txt","sitemap.xml"}
 for p in filter(None,files):
     if p in runtime: group="runtime"
     elif p=="easy-home-3d-standalone.html": group="generated"

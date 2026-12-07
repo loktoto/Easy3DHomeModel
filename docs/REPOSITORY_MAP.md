@@ -2,11 +2,36 @@
 
 [Home](../README.md) · [Contributing](../CONTRIBUTING.md) · [QA acceptance](QA_ACCEPTANCE.md)
 
-This map describes the repository at commit `5560777` (27 November 2026). It helps newcomers find the relevant files without understanding Git internals.
+Find the relevant files without understanding Git internals.
 
 ## I just want to use Easy3DHome
 
-Open [the project homepage](../README.md). To use a local copy, [download ZIP](https://github.com/loktoto/Easy3DHomeModel/archive/refs/heads/main.zip), extract the entire folder and open `index.html`. Repository access is required to download from GitHub. After downloading, no Node.js, terminal or account is needed to open the editor. Keep the accompanying files in place.
+Open [the project homepage](../README.md). To use a local copy, [download ZIP](https://github.com/loktoto/Easy3DHomeModel/archive/refs/heads/main.zip), extract the entire folder and open `index.html`. The repository is public. After downloading, no Node.js, terminal or account is needed to open the editor. Keep the accompanying files in place.
+
+## At a glance
+
+```text
+Easy3DHomeModel/
+├── index.html, style.css, studio.webp  # Editor entry and artwork
+├── app.js, ui.js                     # User workflows and UI
+├── core.js, renderer.js              # Geometry and canvas
+├── i18n.js                           # Languages
+├── cloud.js, cloud-config.js         # Optional cloud
+├── easy-home-3d-standalone.html      # Generated offline snapshot
+├── backend/                         # SQL migrations
+├── docs/
+│   ├── maintainers/                 # Product and deployment policy
+│   └── support/                     # Voluntary support
+├── evidence/                        # Historical screenshots and reports
+├── scripts/                         # Build and packaging
+├── tests/
+│   ├── docs/                        # README visual tests and config
+│   └── e2e/                         # Browser tests
+├── welcome/                         # Localized landing pages
+└── .github/                         # CI and contribution templates
+```
+
+Selected paths; root configuration and metadata omitted for readability.
 
 ## Repository map
 
@@ -15,14 +40,14 @@ Open [the project homepage](../README.md). To use a local copy, [download ZIP](h
 | [README.md](../README.md) | Product introduction and getting started |
 | [index.html](../index.html) | Editor entry point |
 | [style.css](../style.css) | Editor styles |
-| [app.js](../app.js) | Editor interactions and local projects |
+| [app.js](../app.js), [ui.js](../ui.js) | Editor interactions, local projects and UI |
 | [core.js](../core.js) | Geometry and serialization |
 | [renderer.js](../renderer.js) | 2D / 3D rendering |
 | [i18n.js](../i18n.js) | Language catalog |
 | [cloud.js](../cloud.js), [cloud-config.js](../cloud-config.js) | Optional cloud client/configuration |
 | [backend/](../backend/) | Self-hosted database schema; excluded from public site |
 | [welcome/](../welcome/) | Public landing pages |
-| [docs/](../docs/) | Guides, QA and plans |
+| [docs/](../docs/) | Guides, QA and [maintainer policies](maintainers/README.md) |
 | [evidence/](../evidence/README.md) | Historical screenshots and reports |
 | [tests/](../tests/README.md) | Automated tests |
 | [scripts/](../scripts/README.md) | Standalone build |
