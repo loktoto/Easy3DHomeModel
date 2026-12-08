@@ -59,7 +59,7 @@ for(const locale of locales){
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/?lang='+locale);await expect(page.locator('html')).toHaveAttribute('lang',locale);
   for(const [button,dialog,heading] of localDialogs){
-   if(button==='helpButton'&&info.project.name==='mobile-webkit'){
+   if(button==='helpButton'&&info.project.name!=='desktop-chromium'){
     await expect(page.locator('#helpButton')).toBeHidden();await page.locator('#projectsButton').click();await expect(page.locator('#projectHelpButton')).toBeVisible();await page.locator('#projectHelpButton').click({timeout:10000});
    }else await page.locator('#'+button).click({timeout:10000});
    await inspectDialog(page,info,dialog,heading,locale);
