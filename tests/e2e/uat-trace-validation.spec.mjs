@@ -18,3 +18,15 @@ test('UAT-074 calibrated trace rejects invalid fields, preserves image and accep
  for(const value of ['5','100']){await page.locator('#traceOpacity').fill(value);await page.locator('#traceApply').click();await expect(page.locator('#traceDialog')).not.toBeVisible();await expect.poll(async()=>(await stored(page))[0].opacity).toBe(Number(value)/100);if(value==='5')await open(page);}
  await page.reload();await expect.poll(async()=>(await stored(page))[0].opacity).toBe(1);
 });
+test('mid-file damaged JPEG trace upload is rejected, intact JPEG accepted (#151)',async({page})=>{
+ await page.goto('/?lang=en');await expect(page.locator('#saveStatus')).toHaveText(/Saved locally/i);await open(page);
+ const jpegB64=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=320;c.height=240;const x=c.getContext('2d');x.fillStyle='white';x.fillRect(0,0,320,240);x.strokeStyle='black';for(let i=0;i<12;i++){x.beginPath();x.moveTo(i*28,0);x.lineTo(i*28,240);x.stroke();x.beginPath();x.moveTo(0,i*22);x.lineTo(320,i*22);x.stroke();}return c.toDataURL('image/jpeg',.9).split(',')[1]});
+ const jpeg=Buffer.from(jpegB64,'base64');
+ const corrupt=Buffer.from(jpeg);for(let i=Math.floor(jpeg.length*.3);i<Math.floor(jpeg.length*.55);i+=5)corrupt[i]^=0xff;
+ await page.locator('#traceFile').setInputFiles({name:'damaged-plan.jpg',mimeType:'image/jpeg',buffer:corrupt});
+ await expect(page.locator('#traceStatus')).toContainText(/invalid|too large/i);
+ await expect(page.locator('#traceApply')).toBeDisabled();
+ expect(await stored(page)).toEqual([]);
+ await page.locator('#traceFile').setInputFiles({name:'intact-plan.jpg',mimeType:'image/jpeg',buffer:jpeg});
+ await expect(page.locator('#tracePreview')).toHaveJSProperty('width',320);
+});

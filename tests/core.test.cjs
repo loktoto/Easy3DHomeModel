@@ -153,7 +153,13 @@ test("imageLooksComplete rejects truncated and CRC-damaged trace files",()=>{
  const damaged=Buffer.from(png);damaged[png.length-20]^=1;
  assert.equal(G.imageLooksComplete(damaged,"image/png"),false);
  assert.equal(G.imageLooksComplete(Buffer.from([0xff,0xd8,0xff,0xd9]),"image/jpeg"),false);
- assert.equal(G.imageLooksComplete(Buffer.concat([Buffer.from([0xff,0xd8]),Buffer.alloc(40,1),Buffer.from([0xff,0xd9])]),"image/jpeg"),true);
+ const jpeg=Buffer.from("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAwAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD5hgsunFX4LL2rWgsvatCCy6cV+lVcYebgMftqZEFl04q/BZe1a8Fl7VfgsunFedVxh9ngMftqZMFl7VfgsunFa0Fl04rQgsvavOq4w+0wGP21MmCy9qvwWXTitaCy6cVfgsvavOq4w+zwGP21POoLLpxV+Cy9q1oLL2rQgsunFdNXGH8YYDH7GRBZdOK0ILL2rWgsvar8Fl04rzquMPs8Bj9jJgsvar8Fl04rXgsunFX4LL2rzquMPs8Bj9jJgsvar8Fl04rWgsunFaEFl7V5tXGH2eAx+x5zBZdOKvwWXtWvBZe1X4LLpxXVVxh/GGAx+2pkwWXTir8Fl7VrQWXtWhBZdOK82rjD7PAY/bUyILL2q/BZdOK14LL2q/BZe1edVxh9ngMftqZMFl7VfgsunFa0Fl04rQgsvavOq4w+0wGP21P/2Q==","base64");
+ assert.equal(G.imageLooksComplete(jpeg,"image/jpeg"),true);
+ assert.equal(G.imageLooksComplete(jpeg.subarray(0,jpeg.length-10),"image/jpeg"),false);
+ const flipped=Buffer.from(jpeg);for(let i=Math.floor(jpeg.length*.3);i<Math.floor(jpeg.length*.5);i+=7)flipped[i]^=0xff;
+ assert.equal(G.imageLooksComplete(flipped,"image/jpeg"),false);
+ const badSegment=Buffer.from(jpeg);badSegment[5]=0xff;
+ assert.equal(G.imageLooksComplete(badSegment,"image/jpeg"),false);
  const riff=Buffer.alloc(4);riff.writeUInt32LE(12);
  const vp8=Buffer.concat([Buffer.from("VP8 ","ascii"),Buffer.alloc(4)]);vp8.writeUInt32LE(0,4);
  const webp=Buffer.concat([Buffer.from("RIFF","ascii"),riff,Buffer.from("WEBP","ascii"),vp8]);

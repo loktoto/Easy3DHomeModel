@@ -833,6 +833,10 @@ async function loadTraceFile(file){
  if(!G.imageLooksComplete(bytes,file.type)){restoreTraceAfterFailedUpload();return;}
  const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>50000000)throw Error("size");
  const c=document.createElement("canvas"),scale=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight));c.width=Math.round(img.naturalWidth*scale);c.height=Math.round(img.naturalHeight*scale);const ctx=c.getContext("2d");ctx.fillStyle="white";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
+ // Decoders silently paint uniform gray (128,128,128) over MCUs they cannot
+ // decode, so a mid-file damaged JPEG can pass structural checks yet render
+ // half gray. Reject when the bottom half is mostly that exact fill (#151).
+ if(file.type==="image/jpeg"){const px=ctx.getImageData(0,0,c.width,c.height).data,half=Math.floor(c.height/2);let gray=0,bottomGray=0,bottomTotal=0,total=0;for(let y=0;y<c.height;y+=2)for(let x=0;x<c.width;x+=2){const i=(y*c.width+x)*4;total++;if(px[i]===128&&px[i+1]===128&&px[i+2]===128){gray++;if(y>=half)bottomGray++;}if(y>=half)bottomTotal++;}if(bottomTotal&&bottomGray/bottomTotal>.5&&gray/total>.35)throw Error("damaged");}
  const data=c.toDataURL("image/jpeg",.72);if(data.length>450000)throw Error("size");traceDraft={data};traceSource=c;const p=$("tracePreview");p.width=Math.min(900,c.width);p.height=Math.round(p.width*c.height/c.width);paintTracePreview();$("traceStatus").textContent=t("請點選兩個不同位置");
  }catch(err){restoreTraceAfterFailedUpload();}finally{URL.revokeObjectURL(url);}
 }

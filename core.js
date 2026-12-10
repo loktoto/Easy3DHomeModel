@@ -570,8 +570,50 @@ function imageLooksComplete(bytes,mime){
   }
   return false;
  }
- if(mime==="image/jpeg"||(u[0]===0xff&&u[1]===0xd8))
-  return u.length>20&&u[0]===0xff&&u[1]===0xd8&&u[u.length-2]===0xff&&u[u.length-1]===0xd9;
+ if(mime==="image/jpeg"||(u[0]===0xff&&u[1]===0xd8)){
+  // Walk the marker structure: SOI, length-checked segments, a frame header
+  // (SOF) with sane dimensions, then entropy data after SOS where every 0xFF
+  // must be stuffed (FF00), a restart marker (FFD0-D7) or EOI (FFD9). A
+  // mid-file corruption that keeps SOI/EOI intact breaks this walk or the
+  // entropy scan; the app additionally checks the decoded pixels for the
+  // uniform gray fill decoders paint over missing MCUs (#151).
+  if(u.length<=20||u[0]!==0xff||u[1]!==0xd8)return false;
+  let off=2,sawSOF=false,sawSOS=false;
+  while(off+1<u.length){
+   if(u[off]!==0xff)return false;
+   let marker=u[off+1];
+   while(marker===0xff){off++;if(off+1>=u.length)return false;marker=u[off+1];}
+   if(marker===0x00||marker===0xd8)return false;
+   if(marker===0xd9)return sawSOF&&sawSOS&&off+2===u.length;
+   if(marker===0x01||(marker>=0xd0&&marker<=0xd7)){off+=2;continue;}
+   if(off+4>u.length)return false;
+   const len=dv.getUint16(off+2);
+   if(len<2||off+2+len>u.length)return false;
+   if(marker===0xc0||marker===0xc1||marker===0xc2){
+    if(len<6)return false;
+    const h=dv.getUint16(off+5),w=dv.getUint16(off+7);
+    if(!w||!h||w>20000||h>20000)return false;
+    sawSOF=true;
+   }
+   off+=2+len;
+   if(marker===0xda){
+    if(!sawSOF)return false;
+    sawSOS=true;
+    let i=off;
+    while(i<u.length){
+     if(u[i]!==0xff){i++;continue;}
+     if(i+1>=u.length)return false;
+     const next=u[i+1];
+     if(next===0x00||(next>=0xd0&&next<=0xd7)){i+=2;continue;}
+     if(next===0xff){i++;continue;}
+     if(next===0xd9)return i+2===u.length;
+     return false;
+    }
+    return false;
+   }
+  }
+  return false;
+ }
  if(mime==="image/webp"||ascii(0,4)==="RIFF"){
   if(u.length<20||ascii(0,4)!=="RIFF"||ascii(8,4)!=="WEBP"||dv.getUint32(4,true)+8!==u.length)return false;
   let off=12,found=false;
