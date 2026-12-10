@@ -111,3 +111,53 @@ test('project rename truncates at grapheme boundary without lone surrogates (#12
  const storedName=(await active(page)).name;
  expect(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(storedName)).toBe(false);
 });
+
+test('duplicate project creates an independent copy (#153)',async({page})=>{
+ await page.goto('/?lang=en');
+ const before=await active(page);
+ await page.locator('#projectsButton').click();
+ await page.locator('[data-action="duplicate-project"]').first().click();
+ await expect(page.locator('#projectName')).toHaveValue(before.name+' copy');
+ const after=await store(page);
+ expect(after.projects).toHaveLength(2);
+ const copy=after.projects.find(p=>p.id===after.activeId),original=after.projects.find(p=>p.id===before.id);
+ expect(copy.id).not.toBe(original.id);
+ expect(copy.data.walls).toEqual(original.data.walls);
+ expect(copy.data.furniture).toEqual(original.data.furniture);
+ expect(copy.cloudRef).toBeNull();
+ // Editing the copy must not leak into the original.
+ await page.locator('#addFurnitureButton').click();
+ await page.locator('#furnitureCatalog button').first().click();
+ await expect.poll(async()=>(await active(page)).data.furniture.length).toBe(original.data.furniture.length+1);
+ const final=await store(page);
+ expect(final.projects.find(p=>p.id===before.id).data.furniture).toHaveLength(original.data.furniture.length);
+ await page.reload();
+ await expect(page.locator('#projectName')).toHaveValue(before.name+' copy');
+});
+
+test('duplicate project respects the 100-project limit (#153)',async({page})=>{
+ await page.goto('/?lang=en');
+ await page.evaluate(()=>{
+  const s=JSON.parse(localStorage.getItem('easy-home-3d:projects:v1'));
+  const base=s.projects[0];
+  s.projects=Array.from({length:100},(_,i)=>({...JSON.parse(JSON.stringify(base)),id:'seed-'+i,name:'Seed '+i}));
+  s.activeId='seed-0';
+  localStorage.setItem('easy-home-3d:projects:v1',JSON.stringify(s));
+ });
+ await page.reload();
+ await page.locator('#projectsButton').click();
+ let alerted=false;page.once('dialog',async d=>{alerted=true;await d.accept();});
+ await page.locator('[data-action="duplicate-project"]').first().click();
+ await expect.poll(()=>alerted).toBe(true);
+ expect((await store(page)).projects).toHaveLength(100);
+});
+
+test('duplicate project button is translated in all beta locales (#153)',async({page})=>{
+ const expected={es:'Duplicar proyecto',ja:'プロジェクトを複製',de:'Projekt duplizieren',fr:'Dupliquer le projet',ko:'프로젝트 복제',pt:'Duplicar projeto'};
+ for(const [lang,label] of Object.entries(expected)){
+  await page.goto('/?lang='+lang);
+  await page.locator('#projectsButton').click();
+  await expect(page.locator('[data-action="duplicate-project"]').first()).toHaveText(label);
+  await page.locator('[data-close="projectsDialog"]').click();
+ }
+});
