@@ -184,3 +184,24 @@ test("validate warns when furniture sits outside wall bounds (#129)",()=>{
  m.furniture[0].x=8.5;
  assert.ok(G.validate(m).some(i=>i.code==="furniture-outside"&&i.ids.includes(m.furniture[0].id)));
 });
+test("LiDAR downsampling does not alias with periodic vertex order (#156)",()=>{
+ // 160k vertices in a 4-cycle: left wall, floor, floor, right wall. A stride
+ // downsample to 120k skips every index === 3 (mod 4) and deletes the right
+ // wall; reservoir sampling must keep all four walls.
+ const lines=["# units: m"];
+ const rnd=(()=>{let s=42;return()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648;};})();
+ for(let i=0;i<40000;i++){
+  const y=(rnd()*4).toFixed(3),h=(0.4+rnd()*1.8).toFixed(3),x=(rnd()*6).toFixed(3);
+  lines.push(`v 0 ${h} ${y}`);           // left wall x=0
+  lines.push(`v ${x} 0 ${y}`);           // floor
+  lines.push(`v ${x} 2.6 ${y}`);         // ceiling
+  lines.push(`v 6 ${h} ${y}`);           // right wall x=6 (index 3 mod 4)
+  lines.push(`v ${x} ${h} 0`);           // front wall z=0
+  lines.push(`v ${x} ${h} 4`);           // back wall z=4
+ }
+ const scan=G.parseLidarScan(lines.join("\n"),"periodic.obj");
+ assert.equal(scan.rawCount,240000);
+ const plan=G.extractFloorPlanFromScan(scan,{mode:"walls"});
+ assert.ok(plan&&plan.walls.length>=4,`expected >=4 walls, got ${plan&&plan.walls.length}`);
+ assert.equal(plan.stats.fallbackEnvelope,false);
+});

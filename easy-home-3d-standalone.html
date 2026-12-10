@@ -2635,10 +2635,16 @@ function parseZipEntries(input){
 function downsampleXYZ(arr,maxPoints=120000){
  const total=Math.floor(arr.length/3);
  if(total<=maxPoints)return arr instanceof Float32Array?arr:Float32Array.from(arr);
- const step=total/maxPoints,out=new Float32Array(maxPoints*3);
- for(let i=0;i<maxPoints;i++){
-  const idx=Math.min(total-1,Math.floor(i*step))*3;
-  out[i*3]=arr[idx];out[i*3+1]=arr[idx+1];out[i*3+2]=arr[idx+2];
+ // Seeded reservoir sampling: uniform regardless of vertex ordering. A fixed
+ // stride (total/maxPoints) aliases with periodic vertex orderings and can
+ // silently delete a whole wall whose points sit on the skipped indices (#156).
+ let seed=0x9e3779b9;
+ const rand=()=>{seed=(seed+0x6d2b79f5)>>>0;let t=seed;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};
+ const out=new Float32Array(maxPoints*3);
+ for(let i=0;i<maxPoints;i++){out[i*3]=arr[i*3];out[i*3+1]=arr[i*3+1];out[i*3+2]=arr[i*3+2];}
+ for(let i=maxPoints;i<total;i++){
+  const j=Math.floor(rand()*(i+1));
+  if(j<maxPoints){out[j*3]=arr[i*3];out[j*3+1]=arr[i*3+1];out[j*3+2]=arr[i*3+2];}
  }
  return out;
 }
@@ -3214,14 +3220,15 @@ function extractFloorPlanFromScan(scan,options={}){
   }
  }
  let fallbackEnvelope=false;
+ const envelopeSegs=[
+  {a:point(envX0,envY0),b:point(envX1,envY0)},
+  {a:point(envX1,envY0),b:point(envX1,envY1)},
+  {a:point(envX1,envY1),b:point(envX0,envY1)},
+  {a:point(envX0,envY1),b:point(envX0,envY0)}
+ ];
  if(rawWalls.length<3||mode==="envelope"){
   fallbackEnvelope=mode!=="envelope";
-  rawWalls=[
-   {a:point(envX0,envY0),b:point(envX1,envY0)},
-   {a:point(envX1,envY0),b:point(envX1,envY1)},
-   {a:point(envX1,envY1),b:point(envX0,envY1)},
-   {a:point(envX0,envY1),b:point(envX0,envY0)}
-  ];
+  rawWalls=envelopeSegs;
  }
  const walls=[],openings=[],seenKeys=new Set();
  const doorGaps=[];
@@ -3229,9 +3236,11 @@ function extractFloorPlanFromScan(scan,options={}){
  const groupCollinear=(segs,horiz)=>{
   const buckets=[];
   for(const s of segs){
-   const isH=Math.abs(s.a.y-s.b.y)<1e-4,isV=Math.abs(s.a.x-s.b.x)<1e-4;
+   // Endpoint snapping can tilt an axis-aligned segment by a few mm; use a
+   // small tolerance and the averaged coordinate instead of dropping it (#156).
+   const isH=Math.abs(s.a.y-s.b.y)<=.03&&Math.abs(s.a.x-s.b.x)>.03,isV=Math.abs(s.a.x-s.b.x)<=.03&&Math.abs(s.a.y-s.b.y)>.03;
    if((horiz&&!isH)||(!horiz&&!isV))continue;
-   const coord=horiz?s.a.y:s.a.x;
+   const coord=horiz?(s.a.y+s.b.y)/2:(s.a.x+s.b.x)/2;
    const lo=horiz?Math.min(s.a.x,s.b.x):Math.min(s.a.y,s.b.y);
    const hi=horiz?Math.max(s.a.x,s.b.x):Math.max(s.a.y,s.b.y);
    let b=buckets.find(v=>Math.abs(v.coord-coord)<.05);
@@ -3258,9 +3267,12 @@ function extractFloorPlanFromScan(scan,options={}){
   }
   return out;
  };
- const finalRaw=rawWalls.length>=3&&!fallbackEnvelope&&mode!=="envelope"
+ let finalRaw=rawWalls.length>=3&&!fallbackEnvelope&&mode!=="envelope"
   ?[...groupCollinear(rawWalls,true),...groupCollinear(rawWalls,false)]
   :rawWalls;
+ // Grouping can still collapse the plan below a usable room; fall back to the
+ // envelope (flagged in stats) instead of importing a fragment (#156).
+ if(mode!=="envelope"&&finalRaw.length<3){fallbackEnvelope=true;doorGaps.length=0;finalRaw=envelopeSegs;}
  for(const seg of finalRaw){
   if(length(seg.a,seg.b)<.2)continue;
   const k1=round(seg.a.x,1)+","+round(seg.a.y,1)+"|"+round(seg.b.x,1)+","+round(seg.b.y,1);
