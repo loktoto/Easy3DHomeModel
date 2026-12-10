@@ -550,6 +550,148 @@ function budgetSummary(m){const b=cleanBudget(m.budget),s=shoppingSummary(m),row
 // paint a blank or half image. Validate the container before decode so a
 // damaged trace file is rejected like any other invalid upload.
 const CRC_TABLE=(()=>{const table=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);table[n]=c>>>0;}return table;})();
+// JPEG entropy data can be badly damaged while SOI/EOI stay intact, and
+// browser decoders then silently paint gray fill. Validate the marker
+// structure and, for sequential Huffman files, strictly decode the entropy
+// stream's block accounting: every MCU must decode with valid Huffman codes
+// and exactly 64 coefficients per block, ending precisely at EOI.
+function jpegHuffmanTable(counts,symbols){
+ const codes=new Map();let code=0,idx=0;
+ for(let len=1;len<=16;len++){for(let n=0;n<counts[len-1];n++){codes.set(len+":"+code,symbols[idx++]);code++;}code<<=1;}
+ return codes;
+}
+function jpegEntropyDecodes(u,start,end,sof,scanComps,dht,dri){
+ let pos=start,bitBuf=0,bitCnt=0;
+ const tables=new Map();
+ for(const sc of scanComps)for(const [kind,id] of [["dc",sc.td],["ac",sc.ta]]){
+  const key=kind+id;if(tables.has(key))continue;
+  const def=dht.get((kind==="dc"?0:4)+id);if(!def)return false;
+  tables.set(key,jpegHuffmanTable(def.counts,def.symbols));
+ }
+ function nextByte(){
+  if(pos>=end)return -1;
+  const b=u[pos++];
+  if(b===0xff){
+   if(pos>=end)return -1;
+   const m=u[pos];
+   if(m===0x00){pos++;return 0xff;}
+   if(m>=0xd0&&m<=0xd7){pos++;bitCnt=0;bitBuf=0;return nextByte();}
+   return -1;
+  }
+  return b;
+ }
+ function readBit(){
+  if(bitCnt===0){const b=nextByte();if(b<0)return -1;bitBuf=b;bitCnt=8;}
+  const bit=(bitBuf>>7)&1;bitBuf=(bitBuf<<1)&255;bitCnt--;return bit;
+ }
+ function readBits(n){let v=0;for(let i=0;i<n;i++){const b=readBit();if(b<0)return -1;v=(v<<1)|b;}return v;}
+ function decodeSymbol(table){
+  let code=0;
+  for(let len=1;len<=16;len++){const b=readBit();if(b<0)return -1;code=(code<<1)|b;const key=len+":"+code;if(table.has(key))return table.get(key);}
+  return -1;
+ }
+ function decodeBlock(sc){
+  const dcTable=tables.get("dc"+sc.td),acTable=tables.get("ac"+sc.ta);
+  const cat=decodeSymbol(dcTable);if(cat<0||cat>15)return false;
+  if(cat>0&&readBits(cat)<0)return false;
+  let k=1;
+  while(k<64){
+   const rs=decodeSymbol(acTable);if(rs<0)return false;
+   const run=rs>>4,size=rs&15;
+   if(size===0){if(run!==15)break;k+=16;continue;}
+   k+=run;if(k>63)return false;
+   if(readBits(size)<0)return false;
+   k++;
+  }
+  return k<=64;
+ }
+ const hMax=Math.max(...sof.comps.map(c=>c.hs)),vMax=Math.max(...sof.comps.map(c=>c.vs));
+ let mcus;
+ if(scanComps.length>1){
+  mcus=Math.ceil(sof.w/(8*hMax))*Math.ceil(sof.h/(8*vMax));
+ }else{
+  const c=scanComps[0].comp;
+  mcus=Math.ceil(Math.ceil(sof.w*c.hs/hMax)/8)*Math.ceil(Math.ceil(sof.h*c.vs/vMax)/8);
+ }
+ let sinceRestart=0;
+ for(let m=0;m<mcus;m++){
+  if(dri>0&&sinceRestart===dri){bitCnt=0;bitBuf=0;sinceRestart=0;}
+  for(const sc of scanComps){
+   const blocks=scanComps.length>1?sc.comp.hs*sc.comp.vs:1;
+   for(let b=0;b<blocks;b++)if(!decodeBlock(sc))return false;
+  }
+  sinceRestart++;
+ }
+ // After the final MCU only padding bits to the byte boundary may remain.
+ if(bitCnt>0){const padMask=(1<<bitCnt)-1;if((bitBuf>>(8-bitCnt))!==padMask&&bitBuf!==0)return false;}
+ return pos>=end||(pos===end-0&&bitCnt===0)||pos<=end&&u.subarray(pos,end).every(b=>b===0xff);
+}
+function jpegLooksComplete(u,dv){
+ if(u.length<20||u[0]!==0xff||u[1]!==0xd8)return false;
+ let off=2,sof=null,dri=0,scans=0,sawDQT=false;
+ const dht=new Map();
+ while(off+2<=u.length){
+  if(u[off]!==0xff)return false;
+  let m=u[off+1];
+  while(m===0xff){off++;if(off+1>=u.length)return false;m=u[off+1];}
+  if(m===0xd9)return scans>0&&off+2===u.length;
+  if(m===0x01||(m>=0xd0&&m<=0xd8))return false;
+  if(off+4>u.length)return false;
+  const len=dv.getUint16(off+2);if(len<2||off+2+len>u.length)return false;
+  const p=off+4,segEnd=off+2+len;
+  if(m===0xc0||m===0xc1||m===0xc2){
+   if(sof)return false;
+   const prec=u[p],h=dv.getUint16(p+1),w=dv.getUint16(p+3),nc=u[p+5];
+   if(prec!==8||!h||!w||nc<1||nc>4||len!==8+3*nc)return false;
+   sof={type:m,w,h,comps:[]};
+   for(let c=0;c<nc;c++){
+    const hv=u[p+7+3*c],hs=hv>>4,vs=hv&15;
+    if(hs<1||hs>4||vs<1||vs>4)return false;
+    sof.comps.push({id:u[p+6+3*c],hs,vs});
+   }
+  }else if(m===0xc4){
+   let q=p;
+   while(q<segEnd){
+    const tc=u[q]>>4,th=u[q]&15;if(tc>1||th>3||q+17>segEnd)return false;
+    const counts=Array.from(u.subarray(q+1,q+17)),total=counts.reduce((a,b)=>a+b,0);
+    if(total>256||q+17+total>segEnd)return false;
+    dht.set(tc*4+th,{counts,symbols:u.subarray(q+17,q+17+total)});
+    q+=17+total;
+   }
+   if(q!==segEnd)return false;
+  }else if(m===0xdb){
+   sawDQT=true;
+  }else if(m===0xdd){
+   if(len!==4)return false;dri=dv.getUint16(p);
+  }else if(m===0xda){
+   if(!sof||!sawDQT)return false;
+   const ns=u[p];if(ns<1||ns>4||len!==6+2*ns)return false;
+   const scanComps=[];
+   for(let c=0;c<ns;c++){
+    const comp=sof.comps.find(v=>v.id===u[p+1+2*c]);if(!comp)return false;
+    const tt=u[p+2+2*c];scanComps.push({comp,td:tt>>4,ta:tt&15});
+   }
+   let i=segEnd,end=-1;
+   while(i<u.length-1){
+    if(u[i]===0xff){
+     const mm=u[i+1];
+     if(mm===0x00||(mm>=0xd0&&mm<=0xd7)){i+=2;continue;}
+     if(mm===0xff){i++;continue;}
+     end=i;break;
+    }
+    i++;
+   }
+   if(end<0||end===segEnd)return false;
+   if(sof.type!==0xc2&&!jpegEntropyDecodes(u,segEnd,end,sof,scanComps,dht,dri))return false;
+   scans++;
+   off=end;continue;
+  }else if(m>=0xc3&&m<=0xcf&&m!==0xc4&&m!==0xc8&&m!==0xcc){
+   return false; // arithmetic-coded or lossless SOF: unsupported by browser decoders here
+  }
+  off=segEnd;
+ }
+ return false;
+}
 function imageLooksComplete(bytes,mime){
  if(!bytes||bytes.byteLength<12)return false;
  const u=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes),dv=new DataView(u.buffer,u.byteOffset,u.byteLength);
@@ -571,7 +713,7 @@ function imageLooksComplete(bytes,mime){
   return false;
  }
  if(mime==="image/jpeg"||(u[0]===0xff&&u[1]===0xd8))
-  return u.length>20&&u[0]===0xff&&u[1]===0xd8&&u[u.length-2]===0xff&&u[u.length-1]===0xd9;
+  return jpegLooksComplete(u,dv);
  if(mime==="image/webp"||ascii(0,4)==="RIFF"){
   if(u.length<20||ascii(0,4)!=="RIFF"||ascii(8,4)!=="WEBP"||dv.getUint32(4,true)+8!==u.length)return false;
   let off=12,found=false;
