@@ -111,3 +111,26 @@ test('project rename truncates at grapheme boundary without lone surrogates (#12
  const storedName=(await active(page)).name;
  expect(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(storedName)).toBe(false);
 });
+
+test('name inputs enforce the limit by grapheme cluster while typing (#152)',async({page})=>{
+ await page.goto('/?lang=en');
+ const name=page.locator('#projectName');
+ await name.click();
+ await name.press('Control+a');
+ await name.pressSequentially('A'.repeat(75));
+ await page.keyboard.insertText('👩‍💻');
+ await expect(name).toHaveValue('A'.repeat(75)+'👩‍💻');
+ await name.pressSequentially('B');
+ await expect(name).toHaveValue('A'.repeat(75)+'👩‍💻');
+ await name.press('Control+a');
+ await name.pressSequentially('A'.repeat(78));
+ await page.keyboard.insertText('👩‍💻');
+ await expect(name).toHaveValue('A'.repeat(78));
+ await page.locator('#buildButton').click();
+ const homeName=page.locator('#homeName');
+ await homeName.click();
+ await homeName.press('Control+a');
+ await homeName.pressSequentially('A'.repeat(78));
+ await page.keyboard.insertText('👩‍💻');
+ await expect(homeName).toHaveValue('A'.repeat(78));
+});
