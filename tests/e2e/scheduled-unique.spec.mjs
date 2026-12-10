@@ -199,7 +199,7 @@ const journeys = [
   },
 ];
 
-const runId = process.env.E2E_SCENARIO_ID || process.env.GITHUB_RUN_ID || Date.now();
+const runId = process.env.E2E_SCENARIO_ID || process.env.GITHUB_RUN_ID || '1';
 const attempt = process.env.E2E_SCENARIO_ATTEMPT || process.env.GITHUB_RUN_ATTEMPT || 1;
 const scenario = scenarioFor(runId, attempt);
 // The run ID advances each scheduled occurrence; do not use the 100,000x geometry seed here.
