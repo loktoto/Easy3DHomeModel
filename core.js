@@ -503,6 +503,31 @@ function importCorrections(raw,clean){
    else if(b&&Number.isFinite(Number(v))&&(Number(v)<lo-margin||Number(v)>hi+margin))changed("furniture["+i+"]."+axis,v,"(outside house bounds)");
   }
  });
+ // Wall endpoints define the footprint itself, so validate each wall against
+ // the footprint formed by the remaining walls on its floor (leave-one-out).
+ // sanitize only clamps coordinates to ±1000, so one corrupted endpoint
+ // (a.y=250 or a.x=-999 on a 9 m plan) otherwise passes untouched and
+ // silently stretches the whole plan. A wall longer than 100 m is rejected
+ // outright: no supported plan (wizard maximum 24 m) comes close.
+ const rawWalls=Array.isArray(raw?.walls)?raw.walls:[];
+ const wallFloorOf=item=>typeof item?.floor==="number"&&Number.isFinite(item.floor)?clamp(Math.round(item.floor),0,Math.max(0,clean.floorCount-1)):0;
+ const finitePoint=p=>p&&typeof p==="object"&&Number.isFinite(Number(p.x))&&Number.isFinite(Number(p.y))?{x:Number(p.x),y:Number(p.y)}:null;
+ rawWalls.forEach((item,i)=>{
+  if(!item||typeof item!=="object")return;
+  const a=finitePoint(item.a),b=finitePoint(item.b);if(!a||!b)return;
+  const len=Math.hypot(b.x-a.x,b.y-a.y);
+  if(len>100)changed("walls["+i+"]",round(len,2)+" m wall","(outside house bounds)");
+  const others=[];
+  rawWalls.forEach((other,j)=>{
+   if(j===i||!other||typeof other!=="object"||wallFloorOf(other)!==wallFloorOf(item))return;
+   const oa=finitePoint(other.a),ob=finitePoint(other.b);if(oa&&ob)others.push(oa,ob);
+  });
+  if(others.length<4)return; // fewer than two other walls: footprint underdetermined
+  const lo={x:Math.min(...others.map(p=>p.x)),y:Math.min(...others.map(p=>p.y))};
+  const hi={x:Math.max(...others.map(p=>p.x)),y:Math.max(...others.map(p=>p.y))};
+  for(const [pointKey,p] of [["a",a],["b",b]])for(const axis of ["x","y"])
+   if(p[axis]<lo[axis]-margin||p[axis]>hi[axis]+margin)changed("walls["+i+"]."+pointKey+"."+axis,item[pointKey][axis],"(outside house bounds)");
+ });
  function walk(a,b,path){
   if(a===b)return;
   if(a===null||b===null||typeof a!=="object"||typeof b!=="object"||Array.isArray(a)!==Array.isArray(b)){changed(path,a,b);return;}
