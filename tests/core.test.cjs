@@ -184,3 +184,18 @@ test("validate warns when furniture sits outside wall bounds (#129)",()=>{
  m.furniture[0].x=8.5;
  assert.ok(G.validate(m).some(i=>i.code==="furniture-outside"&&i.ids.includes(m.furniture[0].id)));
 });
+test("RoomPlan walls with non-positive length are skipped at parse so preview matches import (#167)",()=>{
+ const wallJson=(id,x,z,len,rot=0)=>({identifier:id,transform:[Math.cos(rot),0,Math.sin(rot),0,0,1,0,0,-Math.sin(rot),0,Math.cos(rot),0,x,1.35,z,1],dimensions:[len,2.7,.13]});
+ const room={walls:[wallJson("s",4,0,-8),wallJson("e",8,3,6,Math.PI/2),wallJson("n",4,6,8),wallJson("w",0,3,6,Math.PI/2)],
+  doors:[{identifier:"d1",parentIdentifier:"s",transform:[1,0,0,0,0,1,0,0,0,0,1,0,2.5,1.05,0,1],dimensions:[1,2.1,.05]}],
+  windows:[{identifier:"win1",parentIdentifier:"n",transform:[1,0,0,0,0,1,0,0,0,0,1,0,4,1.5,6,1],dimensions:[1.5,1.2,.05]}],
+  objects:[]};
+ const parsed=G.parseLidarScan(JSON.stringify(room),"negwall.json");
+ assert.ok(parsed&&parsed.capturedRoom);
+ assert.equal(parsed.capturedRoom.walls.length,3);
+ assert.equal(parsed.capturedRoom.openings.length,1);
+ assert.equal(parsed.capturedRoom.openings[0].type,"window");
+ const clean=G.parseLidarScan(JSON.stringify({...room,walls:room.walls.map(w=>w.identifier==="s"?{...w,dimensions:[8,2.7,.13]}:w)}),"clean.json");
+ assert.equal(clean.capturedRoom.walls.length,4);
+ assert.equal(clean.capturedRoom.openings.length,2);
+});
