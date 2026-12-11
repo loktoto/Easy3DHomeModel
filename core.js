@@ -780,7 +780,7 @@ function downsampleXYZ(arr,maxPoints=120000){
  return out;
 }
 function parseObjScan(text,maxPoints){
- const verts=[];let unitHint=null;
+ const verts=[];let unitHint=null,malformed=0;
  const lines=text.split(/\r?\n/);
  for(let i=0;i<lines.length;i++){
   const line=lines[i].trim();
@@ -792,15 +792,19 @@ function parseObjScan(text,maxPoints){
   }
   if(line[0]==="v"&&(line[1]===" "||line[1]==="\t")){
    const parts=line.split(/\s+/);
-   if(parts.length>=4){
-    const x=Number(parts[1]),y=Number(parts[2]),z=Number(parts[3]);
-    if(Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(z)&&Math.abs(x)<1e6&&Math.abs(y)<1e6&&Math.abs(z)<1e6){
-     verts.push(x,y,z);
-    }
-   }
+   const x=Number(parts[1]),y=Number(parts[2]),z=Number(parts[3]);
+   if(parts.length>=4&&Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(z)&&Math.abs(x)<1e6&&Math.abs(y)<1e6&&Math.abs(z)<1e6){
+    verts.push(x,y,z);
+   }else malformed++;
+  }else if(line[0]==="f"&&(line[1]===" "||line[1]==="\t")){
+   // A face referencing vertices that do not exist means the file was cut
+   // short or corrupted; count it so the import can warn instead of silently
+   // producing a wrong-sized plan (#158).
+   const idx=line.split(/\s+/).slice(1).map(tok=>parseInt(tok.split("/")[0],10));
+   if(idx.length<3||idx.some(n=>!Number.isFinite(n)||n===0||Math.abs(n)>verts.length))malformed++;
   }
  }
- return {format:"obj",upAxisHint:"y",unitScaleHint:unitHint==="cm"?.01:unitHint==="mm"?.001:unitHint==="ft"?.3048:unitHint==="in"?.0254:null,rawCount:Math.floor(verts.length/3),points:downsampleXYZ(verts,maxPoints)};
+ return {format:"obj",upAxisHint:"y",unitScaleHint:unitHint==="cm"?.01:unitHint==="mm"?.001:unitHint==="ft"?.3048:unitHint==="in"?.0254:null,rawCount:Math.floor(verts.length/3),points:downsampleXYZ(verts,maxPoints),warnings:malformed?["scan-malformed-lines"]:[]};
 }
 function parsePlyScan(u,maxPoints){
  const maxHeader=Math.min(u.length,32768);
@@ -810,7 +814,7 @@ function parsePlyScan(u,maxPoints){
    let j=i+10;if(u[j]===13)j++;if(u[j]===10)j++;headerEnd=j;break;
   }
  }
- if(headerEnd<0)throw new Error("Invalid PLY header");
+ if(headerEnd<0)throw new Error(t("掃描檔案格式不正確"));
  const header=decodeUtf8(u.subarray(0,headerEnd)).split(/\r?\n/);
  let fmt="ascii",curElem=null;const elements=[];
  const sizes={char:1,int8:1,uchar:1,uint8:1,short:2,int16:2,ushort:2,uint16:2,int:4,int32:4,uint:4,uint32:4,float:4,float32:4,double:8,float64:8};
@@ -821,13 +825,13 @@ function parsePlyScan(u,maxPoints){
   else if(p[0]==="element"){curElem={name:p[1],count:Number(p[2])||0,props:[],byteSize:0,fixed:true};elements.push(curElem);}
   else if(p[0]==="property"&&curElem){
    if(p[1]==="list"){curElem.fixed=false;curElem.props.push({list:true});}
-   else {const sz=sizes[p[1]];if(!sz)throw new Error("Unsupported PLY type: "+p[1]);curElem.props.push({name:p[p.length-1],type:p[1],size:sz,offset:curElem.byteSize});curElem.byteSize+=sz;}
+   else {const sz=sizes[p[1]];if(!sz)throw new Error(t("掃描檔案格式不正確"));curElem.props.push({name:p[p.length-1],type:p[1],size:sz,offset:curElem.byteSize});curElem.byteSize+=sz;}
   }
  }
  const vElem=elements.find(e=>e.name==="vertex");
  if(!vElem||!vElem.count)return {format:"ply",upAxisHint:null,unitScaleHint:null,rawCount:0,points:new Float32Array(0)};
  const px=vElem.props.find(p=>p.name==="x"),py=vElem.props.find(p=>p.name==="y"),pz=vElem.props.find(p=>p.name==="z");
- if(!px||!py||!pz)throw new Error("PLY missing x/y/z vertex properties");
+ if(!px||!py||!pz)throw new Error(t("掃描檔案格式不正確"));
  const out=[];
  if(fmt==="ascii"){
   let skipLines=0;for(const e of elements){if(e===vElem)break;skipLines+=e.count;}
@@ -850,9 +854,9 @@ function parsePlyScan(u,maxPoints){
   return {format:"ply",upAxisHint:null,unitScaleHint:null,rawCount:vElem.count,points:downsampleXYZ(out,maxPoints)};
  }
  const le=fmt==="binary_little_endian";
- if(!le&&fmt!=="binary_big_endian")throw new Error("Unsupported PLY format: "+fmt);
+ if(!le&&fmt!=="binary_big_endian")throw new Error(t("掃描檔案格式不正確"));
  let startOff=headerEnd;
- for(const e of elements){if(e===vElem)break;if(!e.fixed)throw new Error("Unsupported variable element before vertex");startOff+=e.count*e.byteSize;}
+ for(const e of elements){if(e===vElem)break;if(!e.fixed)throw new Error(t("掃描檔案格式不正確"));startOff+=e.count*e.byteSize;}
  const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);
  const readProp=(base,p)=>{
   const off=base+p.offset;
@@ -983,9 +987,9 @@ function parseGltfJsonScan(gltf,bin,maxPoints){
  return {format:"glb",upAxisHint:"y",unitScaleHint:null,rawCount,points:downsampleXYZ(pts,maxPoints)};
 }
 function parseGlbScan(u,maxPoints){
- if(u.length<12)throw new Error("Invalid GLB header");
+ if(u.length<12)throw new Error(t("掃描檔案格式不正確"));
  const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);
- if(dv.getUint32(0,true)!==0x46546c67)throw new Error("Invalid GLB magic");
+ if(dv.getUint32(0,true)!==0x46546c67)throw new Error(t("掃描檔案格式不正確"));
  let off=12,json=null,bin=null;
  while(off+8<=u.length){
   const len=dv.getUint32(off,true),type=dv.getUint32(off+4,true);off+=8;
@@ -994,7 +998,7 @@ function parseGlbScan(u,maxPoints){
   else if(type===0x004e4942)bin=u.subarray(off,off+len);
   off+=len;
  }
- if(!json)throw new Error("GLB missing JSON chunk");
+ if(!json)throw new Error(t("掃描檔案格式不正確"));
  return parseGltfJsonScan(json,bin,maxPoints);
 }
 function mapRoomPlanCategory(raw){
@@ -1020,9 +1024,11 @@ function parseRoomPlanJson(obj){
  }
  if(!Array.isArray(obj.walls))return null;
  const walls=[],openings=[],furniture=[],wallBase=new Map(),roomWallIds=new Map();
+ let missingDims=0;
+ const hasDims=d=>Array.isArray(d)&&d.length>=2&&Number.isFinite(Number(d[0]))&&Number.isFinite(Number(d[1]));
  for(const w of obj.walls.slice(0,OBJECT_LIMITS.walls)){
   if(!w)continue;
-  const m=flattenMat4(w.transform);const dims=Array.isArray(w.dimensions)?w.dimensions:[2,2.7,.13];
+  const m=flattenMat4(w.transform);if(m&&!hasDims(w.dimensions))missingDims++;const dims=Array.isArray(w.dimensions)?w.dimensions:[2,2.7,.13];
   if(m&&dims.length>=2){
    const len=clamp(num(dims[0],2),.1,100),h=clamp(num(dims[1],2.7),1.7,6),thick=clamp(num(dims[2],.13),.05,.8);
    const ax=m[0],az=m[2],n=Math.hypot(ax,az)||1,dx=(ax/n)*len/2,dz=(az/n)*len/2,cx=m[12],cz=m[14];
@@ -1036,7 +1042,7 @@ function parseRoomPlanJson(obj){
   }
  }
  const attachOpening=(item,kind)=>{
-  const m=flattenMat4(item.transform),dims=Array.isArray(item.dimensions)?item.dimensions:[.9,2.1,.13];
+  const m=flattenMat4(item.transform);if(m&&!hasDims(item.dimensions))missingDims++;const dims=Array.isArray(item.dimensions)?item.dimensions:[.9,2.1,.13];
   if(!m||!walls.length)return;
   const p=point(m[12],m[14]);
   let best=null;
@@ -1054,13 +1060,13 @@ function parseRoomPlanJson(obj){
  for(const w of Array.isArray(obj.windows)?obj.windows.slice(0,OBJECT_LIMITS.openings-openings.length):[])if(w)attachOpening(w,"window");
  for(const f of Array.isArray(obj.objects)?obj.objects.slice(0,OBJECT_LIMITS.furniture):[]){
   if(!f)continue;
-  const m=flattenMat4(f.transform),dims=Array.isArray(f.dimensions)?f.dimensions:[1,1,1];
+  const m=flattenMat4(f.transform);if(m&&!hasDims(f.dimensions))missingDims++;const dims=Array.isArray(f.dimensions)?f.dimensions:[1,1,1];
   if(!m)continue;
   const type=mapRoomPlanCategory(f.category);
   const cat=catalog.find(c=>c.type===type)||catalog[catalog.length-1];
   furniture.push({id:uid(),type:cat.type,name:cat.name,x:m[12],y:m[14],w:clamp(num(dims[0],cat.w),.1,15),d:clamp(num(dims[2],cat.d),.1,15),h:clamp(num(dims[1],cat.h),.1,6),rotation:Math.atan2(m[2],m[0]),locked:false,color:cat.color,floor:0});
  }
- return {format:"roomplan-json",upAxisHint:"y",unitScaleHint:1,rawCount:walls.length,points:new Float32Array(0),capturedRoom:{walls,openings,furniture}};
+ return {format:"roomplan-json",upAxisHint:"y",unitScaleHint:1,rawCount:walls.length,points:new Float32Array(0),capturedRoom:{walls,openings,furniture},warnings:missingDims?["scan-missing-dimensions"]:[]};
 }
 function parseUsdaText(text,maxPoints){
  const pts=[];let tx=0,ty=0,tz=0,sx=1,sy=1,sz=1;
@@ -1086,18 +1092,18 @@ function parseLidarScan(input,filename="",options={}){
  if(typeof input==="string"){
   const trimmed=input.trim();
   if(name.endsWith(".json")||trimmed.startsWith("{")){
-   const parsed=parseRoomPlanJson(JSON.parse(trimmed));
+   let parsedJson;try{parsedJson=JSON.parse(trimmed);}catch{throw new Error(t("掃描檔案格式不正確"));}const parsed=parseRoomPlanJson(parsedJson);
    if(parsed)return parsed;
-   throw new Error("Unsupported JSON scan format");
+   throw new Error(t("不支援的 JSON 掃描格式"));
   }
   if(name.endsWith(".usda")||trimmed.startsWith("#usda"))return parseUsdaText(input,maxPoints);
   if(name.endsWith(".stl")||/^solid\b/i.test(trimmed))return parseStlScan(new TextEncoder().encode(input),maxPoints);
   if(name.endsWith(".ply")||trimmed.startsWith("ply"))return parsePlyScan(new TextEncoder().encode(input),maxPoints);
-  if(name.endsWith(".gltf")||trimmed.includes('"asset"'))return parseGltfJsonScan(JSON.parse(trimmed),null,maxPoints);
+  if(name.endsWith(".gltf")||trimmed.includes('"asset"')){let gltfJson;try{gltfJson=JSON.parse(trimmed);}catch{throw new Error(t("掃描檔案格式不正確"));}return parseGltfJsonScan(gltfJson,null,maxPoints);}
   if(name.endsWith(".xyz")||name.endsWith(".pts")||name.endsWith(".csv")||name.endsWith(".txt"))return parseXyzScan(input,maxPoints);
   return parseObjScan(input,maxPoints);
  }
- const u=toUint8(input);if(!u||!u.length)throw new Error("Empty scan file");
+ const u=toUint8(input);if(!u||!u.length)throw new Error(t("掃描檔案是空的"));
  if(u.length>=4&&u[0]===0x67&&u[1]===0x6c&&u[2]===0x54&&u[3]===0x46)return parseGlbScan(u,maxPoints);
  if(name.endsWith(".usdz")||(u[0]===0x50&&u[1]===0x4b&&u[2]===0x03&&u[3]===0x04)){
   const entries=parseZipEntries(u);
@@ -1112,15 +1118,15 @@ function parseLidarScan(input,filename="",options={}){
   const compressed=entries.find(e=>e.method===8&&/\.(usda|obj|ply|stl|glb|json)$/i.test(e.name));
   if(compressed)return {ok:false,code:"compressed-scan",entry:compressed};
   if(hasUsdc)return {ok:false,code:"binary-usdc",format:"usdz",rawCount:0,points:new Float32Array(0)};
-  throw new Error("No supported geometry found inside USDZ archive");
+  throw new Error(t("USDZ 內找不到支援的幾何資料"));
  }
  if(name.endsWith(".ply")||(u.length>=3&&u[0]===112&&u[1]===108&&u[2]===121))return parsePlyScan(u,maxPoints);
  if(name.endsWith(".stl"))return parseStlScan(u,maxPoints);
  const txt=decodeUtf8(u);
  if(name.endsWith(".json")||txt.trimStart().startsWith("{")){
-  if(name.endsWith(".gltf")||txt.includes('"accessors"'))return parseGltfJsonScan(JSON.parse(txt),null,maxPoints);
-  const rp=parseRoomPlanJson(JSON.parse(txt));if(rp)return rp;
-  throw new Error("Unsupported JSON scan format");
+  if(name.endsWith(".gltf")||txt.includes('"accessors"')){let gj;try{gj=JSON.parse(txt);}catch{throw new Error(t("掃描檔案格式不正確"));}return parseGltfJsonScan(gj,null,maxPoints);}
+  let rpJson;try{rpJson=JSON.parse(txt);}catch{throw new Error(t("掃描檔案格式不正確"));}const rp=parseRoomPlanJson(rpJson);if(rp)return rp;
+  throw new Error(t("不支援的 JSON 掃描格式"));
  }
  if(name.endsWith(".usda")||txt.trimStart().startsWith("#usda"))return parseUsdaText(txt,maxPoints);
  if(name.endsWith(".xyz")||name.endsWith(".pts")||name.endsWith(".csv")||name.endsWith(".txt"))return parseXyzScan(txt,maxPoints);
@@ -1128,13 +1134,13 @@ function parseLidarScan(input,filename="",options={}){
 }
 const SCAN_FILE_LIMIT=50000000;
 async function readLidarFile(file){
- if(file.size>SCAN_FILE_LIMIT)throw new Error("Scan exceeds 50 MB");
+ if(file.size>SCAN_FILE_LIMIT)throw new Error(t("掃描檔案超過 50 MB"));
  return readLidarBytes(await file.arrayBuffer(),file.name);
 }
 async function readLidarBytes(buffer,filename){
  const scan=parseLidarScan(buffer,filename);
  if(scan.code!=="compressed-scan")return scan;
- if(typeof DecompressionStream!=="function")throw new Error("This browser cannot open compressed scan files");
+ if(typeof DecompressionStream!=="function")throw new Error(t("此瀏覽器無法開啟壓縮掃描檔案"));
  const reader=new Blob([scan.entry.bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
  const parts=[];let size=0;
  try{
@@ -1142,7 +1148,7 @@ async function readLidarBytes(buffer,filename){
    const {done,value}=await reader.read();
    if(done)break;
    size+=value.byteLength;
-   if(size>SCAN_FILE_LIMIT)throw new Error("Uncompressed scan exceeds 50 MB");
+   if(size>SCAN_FILE_LIMIT)throw new Error(t("解壓後掃描檔案超過 50 MB"));
    parts.push(value);
   }
  }finally{await reader.cancel();}
@@ -1164,7 +1170,7 @@ function extractFloorPlanFromScan(scan,options={}){
   const openings=(src.openings||[]).slice(0,OBJECT_LIMITS.openings).map(o=>({...o}));
   const wallHeight=walls.length?round(walls.reduce((s,w)=>s+w.height,0)/walls.length,2):2.7;
   const outBounds=getBounds({walls,furniture});
-  return {walls:walls.slice(0,OBJECT_LIMITS.walls),openings,furniture,measurements:[],wallHeight,dominantAngleDeg:0,bounds:outBounds,previewPoints:[],stats:{sourcePoints:scan.rawCount||walls.length,slicePoints:0,wallsDetected:walls.length,openingsDetected:openings.length,furnitureDetected:furniture.length,fallbackEnvelope:false,structured:true}};
+  return {walls:walls.slice(0,OBJECT_LIMITS.walls),openings,furniture,measurements:[],wallHeight,dominantAngleDeg:0,bounds:outBounds,previewPoints:[],stats:{sourcePoints:scan.rawCount||walls.length,slicePoints:0,wallsDetected:walls.length,openingsDetected:openings.length,furnitureDetected:furniture.length,fallbackEnvelope:false,structured:true,warnings:scan.warnings||[]}};
  }
  const pts=scan.points;if(!pts||pts.length<9)return null;
  const count=Math.floor(pts.length/3);
@@ -1424,7 +1430,7 @@ function extractFloorPlanFromScan(scan,options={}){
  return {
   walls,openings,furniture:[],measurements:[],wallHeight,dominantAngleDeg:round(bestAngle,1),
   bounds:outBounds,previewPoints,
-  stats:{sourcePoints:scan.rawCount||count,slicePoints:sCount,wallsDetected:walls.length,openingsDetected:openings.length,furnitureDetected:0,fallbackEnvelope,upAxis,unitScale,structured:false}
+  stats:{sourcePoints:scan.rawCount||count,slicePoints:sCount,wallsDetected:walls.length,openingsDetected:openings.length,furnitureDetected:0,fallbackEnvelope,upAxis,unitScale,structured:false,warnings:scan.warnings||[]}
  };
 }
 function sampleLidarObj(){
