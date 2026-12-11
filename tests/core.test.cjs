@@ -184,3 +184,19 @@ test("validate warns when furniture sits outside wall bounds (#129)",()=>{
  m.furniture[0].x=8.5;
  assert.ok(G.validate(m).some(i=>i.code==="furniture-outside"&&i.ids.includes(m.furniture[0].id)));
 });
+test("scan import warns on missing RoomPlan dimensions and truncated OBJ instead of staying silent (#158)",()=>{
+ const ident=[1,0,0,0,0,1,0,0,0,0,1,0,3,1.35,2,1];
+ const noDims={walls:[{transform:ident,identifier:"w1"}],doors:[],windows:[],objects:[]};
+ const scan=G.parseLidarScan(JSON.stringify(noDims),"room.json");
+ assert.deepEqual(scan.warnings,["scan-missing-dimensions"]);
+ const plan=G.extractFloorPlanFromScan(scan,{mode:"walls"});
+ assert.deepEqual(plan.stats.warnings,["scan-missing-dimensions"]);
+ const withDims={walls:[{transform:ident,dimensions:[6,2.7,.13],identifier:"w1"}],doors:[],windows:[],objects:[]};
+ assert.deepEqual(G.parseLidarScan(JSON.stringify(withDims),"room.json").warnings,[]);
+ const truncated=["v 0 0 0","v 6 0 0","v 6 0 4","v 0 0 4","v 0 2.7 0","v 6 2.7 0","v 6 2.7 4","v 0 2.7 4","v 3.0 1.2 0.0v 2.0 1."].join("\n");
+ assert.deepEqual(G.parseLidarScan(truncated,"cut.obj").warnings,["scan-malformed-lines"]);
+ const intact=["v 0 0 0","v 6 0 0","v 6 0 4","v 0 0 4","f 1 2 3 4"].join("\n");
+ assert.deepEqual(G.parseLidarScan(intact,"ok.obj").warnings,[]);
+ assert.throws(()=>G.parseLidarScan("{bad","x.json"),e=>!/Expected property name/.test(e.message));
+ assert.throws(()=>G.parseLidarScan('{"foo":1}',"x.json"),/不支援的 JSON 掃描格式|Unsupported JSON scan format/);
+});

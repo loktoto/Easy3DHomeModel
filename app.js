@@ -1150,7 +1150,7 @@ function renderLidarStats(){
  $("lidarStats").hidden=false;
  $("lidarBounds").textContent=fmt(res.bounds.width)+" × "+fmt(res.bounds.height)+" · H "+fmt(res.wallHeight);
  $("lidarCounts").textContent=res.walls.length+t(" 幅牆 · ")+res.openings.length+t(" 個門窗 · ")+res.furniture.length+t(" 件傢俬");
- $("lidarStatus").textContent=(res.stats.structured?t("RoomPlan 結構化資料已載入"):t("已分析 ")+res.stats.sourcePoints+t(" 個 3D 點雲")+" ("+res.dominantAngleDeg+"°)")+(res.stats.fallbackEnvelope?" · "+t("已使用外圍輪廓估算"):"");
+ $("lidarStatus").textContent=(res.stats.structured?t("RoomPlan 結構化資料已載入"):t("已分析 ")+res.stats.sourcePoints+t(" 個 3D 點雲")+" ("+res.dominantAngleDeg+"°)")+(res.stats.fallbackEnvelope?" · "+t("已使用外圍輪廓估算"):"")+(res.stats.warnings?.includes("scan-missing-dimensions")?" · ⚠ "+t("掃描資料不完整：部分物件缺少尺寸，已用預設值"):"")+(res.stats.warnings?.includes("scan-malformed-lines")?" · ⚠ "+t("掃描檔案可能已損壞或截斷：部分數據無法讀取"):"");
 }
 function resetLidarSource(){
  lidarState.request++;
