@@ -1019,12 +1019,14 @@ function parseRoomPlanJson(obj){
   return {format:"json",upAxisHint:"y",unitScaleHint:null,rawCount:Math.floor(pts.length/3),points:downsampleXYZ(pts,120000)};
  }
  if(!Array.isArray(obj.walls))return null;
- const walls=[],openings=[],furniture=[],wallBase=new Map(),roomWallIds=new Map();
+ const walls=[],openings=[],furniture=[],wallBase=new Map(),roomWallIds=new Map(),skippedWallIds=new Set();
  for(const w of obj.walls.slice(0,OBJECT_LIMITS.walls)){
   if(!w)continue;
   const m=flattenMat4(w.transform);const dims=Array.isArray(w.dimensions)?w.dimensions:[2,2.7,.13];
   if(m&&dims.length>=2){
-   const len=clamp(num(dims[0],2),.1,100),h=clamp(num(dims[1],2.7),1.7,6),thick=clamp(num(dims[2],.13),.05,.8);
+   const rawLen=Number(dims[0]);
+   if(!Number.isFinite(rawLen)||rawLen<.1){if(typeof w.identifier==="string")skippedWallIds.add(w.identifier);continue;}
+   const len=clamp(rawLen,.1,100),h=clamp(num(dims[1],2.7),1.7,6),thick=clamp(num(dims[2],.13),.05,.8);
    const ax=m[0],az=m[2],n=Math.hypot(ax,az)||1,dx=(ax/n)*len/2,dz=(az/n)*len/2,cx=m[12],cz=m[14];
    if(n<.01||Math.max(Math.abs(cx-dx),Math.abs(cx+dx),Math.abs(cz-dz),Math.abs(cz+dz))>1000)continue;
    const wPlan=wall([cx-dx,cz-dz],[cx+dx,cz+dz],{height:h,thickness:thick});
@@ -1032,7 +1034,9 @@ function parseRoomPlanJson(obj){
    wallBase.set(wPlan.id,m[13]-h/2);
    if(typeof w.identifier==="string")roomWallIds.set(w.identifier,wPlan);
   }else if(w.a&&w.b){
-   walls.push(wall([num(w.a.x),num(w.a.y)],[num(w.b.x),num(w.b.y)],{height:clamp(num(w.height,2.7),1.7,6),thickness:clamp(num(w.thickness,.13),.05,.8)}));
+   const ax=num(w.a.x),ay=num(w.a.y),bx=num(w.b.x),by=num(w.b.y);
+   if(Math.hypot(bx-ax,by-ay)<.1){if(typeof w.identifier==="string")skippedWallIds.add(w.identifier);continue;}
+   walls.push(wall([ax,ay],[bx,by],{height:clamp(num(w.height,2.7),1.7,6),thickness:clamp(num(w.thickness,.13),.05,.8)}));
   }
  }
  const attachOpening=(item,kind)=>{
@@ -1041,6 +1045,7 @@ function parseRoomPlanJson(obj){
   const p=point(m[12],m[14]);
   let best=null;
   const parent=roomWallIds.get(item.parentIdentifier);
+  if(!parent&&typeof item.parentIdentifier==="string"&&skippedWallIds.has(item.parentIdentifier))return;
   for(const w of parent?[parent]:walls){const hit=distancePointSegment(p,w.a,w.b);if(!best||hit.distance<best.hit.distance)best={wall:w,hit};}
   if(!best||best.hit.distance>1.2)return;
   const len=length(best.wall.a,best.wall.b);if(len<.4)return;
