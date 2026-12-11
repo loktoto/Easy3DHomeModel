@@ -44,6 +44,22 @@ test('keyboard search can activate drawing tools and reports the active option',
  await expect(page.locator('#commandPalette')).not.toBeVisible();
 });
 
+test('command palette shows a localized empty state when nothing matches',async({page})=>{
+ await page.goto('/?lang=en');
+ await page.keyboard.press('Control+k');
+ const input=page.locator('#paletteInput');
+ await input.fill('zzzz-no-match');
+ await expect(page.locator('.palette-empty')).toHaveText('No matching commands');
+ await input.press('Enter');
+ await expect(page.locator('#commandPalette')).toBeVisible();
+ await input.fill('');
+ await expect(page.locator('.palette-item').first()).toBeVisible();
+ await page.goto('/?lang=zh-Hant');
+ await page.keyboard.press('Control+k');
+ await page.locator('#paletteInput').fill('zzzz-no-match');
+ await expect(page.locator('.palette-empty')).toHaveText('沒有符合的指令');
+});
+
 test('pinching with the door tool cannot place an opening',async({page,browserName})=>{
  test.skip(browserName!=='chromium','Requires Chromium touch input dispatch');
  await page.goto('/?lang=en');
