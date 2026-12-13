@@ -184,3 +184,14 @@ test("validate warns when furniture sits outside wall bounds (#129)",()=>{
  m.furniture[0].x=8.5;
  assert.ok(G.validate(m).some(i=>i.code==="furniture-outside"&&i.ids.includes(m.furniture[0].id)));
 });
+
+test("unit values round-trip through ft-in without float tails",()=>{
+ for(const m of [8,6,4,24,2.7]){
+  const back=G.parseUnit(G.unitValue(m,"ft-in"),"ft-in");
+  assert.equal(G.unitValue(back,"m"),String(m));
+  assert.equal(G.unitValue(back,"cm"),String(m*100));
+  assert.equal(G.unitValue(back,"mm"),String(m*1000));
+ }
+ assert.equal(G.unitValue(1.2345678,"m"),"1.234568");
+ assert.equal(G.unitValue(1.2345678,"mm"),"1234.568");
+});
