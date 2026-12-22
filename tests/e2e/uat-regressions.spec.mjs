@@ -24,46 +24,78 @@ test('3D consecutive drags do not creep past wall bounds and UI positions stay s
  },exported);
  expect(roundTripOk).toBe(true);
 
- const bedIdx=(exported.project||exported).furniture.findIndex(f=>f.type==='bed');
- expect(bedIdx).toBeGreaterThan(-1);
+ const bed=(exported.project||exported).furniture.find(f=>f.type==='bed');
+ expect(bed).toBeDefined();
+
+ // Capture the camera and pick geometry from completed stage renders.
+ await page.evaluate(bedId=>{
+  const renderer=window.EasyHomeRenderer;
+  const draw=renderer.draw;
+  let frame=0;
+  renderer.draw=(canvas,ctx,model,opts)=>{
+   const hits=draw(canvas,ctx,model,opts);
+   if(canvas.id==='stage'&&opts.mode==='3d'&&!opts.drag){
+    const item=model.furniture.find(f=>f.id===bedId);
+    const faces=hits.filter(hit=>hit.id===bedId).flatMap(hit=>hit.poly);
+    if(item&&faces.length){
+     const rect=canvas.getBoundingClientRect();
+     const point=renderer.projectPoint(canvas,model,opts.orbit,[item.x,item.y,item.h]);
+     window.bedFrame={
+      frame:++frame,x:rect.left+point.x,y:rect.top+point.y,valid:point.valid,
+      position:{x:item.x,y:item.y},
+      bounds:{
+       left:rect.left+Math.min(...faces.map(p=>p.x)),
+       right:rect.left+Math.max(...faces.map(p=>p.x)),
+       top:rect.top+Math.min(...faces.map(p=>p.y)),
+       bottom:rect.top+Math.max(...faces.map(p=>p.y))
+      }
+     };
+    }
+   }
+   return hits;
+  };
+ },bed.id);
+ const readFrame=async after=>{
+  const handle=await page.waitForFunction(after=>window.bedFrame?.frame>after&&window.bedFrame,after);
+  const frame=await handle.jsonValue();
+  await handle.dispose();
+  expect(frame.valid).toBe(true);
+  await info.attach('bed-frame',{body:JSON.stringify(frame),contentType:'application/json'});
+  return frame;
+ };
 
  await page.locator('#view3d').click();
  await expect(page.locator('#view3d')).toHaveAttribute('aria-pressed','true');
-
- const targetPt=await page.evaluate(idx=>{
-  const s=JSON.parse(localStorage.getItem('easy-home-3d:projects:v1'));
-  const m=s.projects.find(p=>p.id===s.activeId).data;
-  const f=m.furniture[idx];
-  return EasyHomeRenderer.projectPoint(document.querySelector('#stage'),m,{azimuth:-.75,elevation:.82,distance:1},[f.x,f.y,f.h]);
- },bedIdx);
- const box=await page.locator('#stage').boundingBox();
- await page.mouse.click(box.x+targetPt.x,box.y+targetPt.y);
+ let frame=await readFrame(0);
+ await page.mouse.click(frame.x,frame.y);
  await expect(page.locator('#inspectorContent')).toContainText('Double bed');
+ const initial=frame.position;
+ frame=await readFrame(frame.frame);
 
  for(let step=0;step<4;step++){
-  const pt=await page.evaluate(idx=>{
-   const s=JSON.parse(localStorage.getItem('easy-home-3d:projects:v1'));
-   const m=s.projects.find(p=>p.id===s.activeId).data;
-   const f=m.furniture[idx];
-   return EasyHomeRenderer.projectPoint(document.querySelector('#stage'),m,{azimuth:-.75,elevation:.82,distance:1},[f.x,f.y,f.h]);
-  },bedIdx);
-  await page.mouse.move(box.x+pt.x,box.y+pt.y);
+  await page.mouse.move(frame.x,frame.y);
   await page.mouse.down();
-  await page.mouse.move(box.x+pt.x-220,box.y+pt.y-80,{steps:6});
+  await page.mouse.move(frame.x-220,frame.y-80,{steps:6});
+  const frameBeforeRelease=await page.evaluate(()=>window.bedFrame.frame);
   await page.mouse.up();
-  await page.waitForTimeout(320);
+  frame=await readFrame(frameBeforeRelease);
+  expect(frame.position.x).toBeGreaterThanOrEqual(0);
+  expect(frame.position.x).toBeLessThanOrEqual(7.001);
+  expect(frame.position.y).toBeGreaterThanOrEqual(0);
+  expect(frame.position.y).toBeLessThanOrEqual(21.001);
  }
- await expect.poll(async()=>(await active(page)).data.furniture[bedIdx].x).toBeGreaterThanOrEqual(5);
- const after3d=(await active(page)).data.furniture[bedIdx];
- expect(after3d.x).toBeGreaterThanOrEqual(0);
- expect(after3d.x).toBeLessThanOrEqual(7.001);
- expect(after3d.y).toBeGreaterThanOrEqual(0);
- expect(after3d.y).toBeLessThanOrEqual(21.001);
+ expect(frame.position).not.toEqual(initial);
+ expect(frame.position.x).toBeGreaterThanOrEqual(5);
+ const savedBed=async()=>(await active(page)).data.furniture.find(f=>f.id===bed.id);
+ await expect.poll(async()=>{
+  const {x,y}=await savedBed();
+  return {x,y};
+ }).toEqual(frame.position);
 
  await page.locator('#view2d').click();
  await page.locator('#prop-x').fill('-5');
  await page.locator('#prop-x').press('Tab');
- await expect.poll(async()=>(await active(page)).data.furniture[bedIdx].x).toBe(0);
+ await expect.poll(async()=>(await savedBed()).x).toBe(0);
  const reimportAfterEdit=await page.evaluate(()=>{
   const s=JSON.parse(localStorage.getItem('easy-home-3d:projects:v1'));
   const m=s.projects.find(p=>p.id===s.activeId).data;
