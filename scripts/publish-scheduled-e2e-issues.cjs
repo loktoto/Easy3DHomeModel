@@ -5,6 +5,17 @@ function safeBlock(value, limit = 7000) {
   return String(value || '未提供').slice(0, limit).replace(/```/g, '` ` `');
 }
 
+function safeSpecFile(value) {
+  const normalized = String(value || '').split(String.fromCharCode(92)).join('/');
+  const marker = 'tests/e2e/';
+  const index = normalized.lastIndexOf(marker);
+  const relative = index < 0 ? normalized : normalized.slice(index + marker.length);
+  if (!/^[a-z0-9_./-]+\.spec\.(?:mjs|cjs|js|ts)$/i.test(relative) || relative.split('/').some((part) => !part || part === '.' || part === '..')) {
+    return `${marker}scheduled-unique.spec.mjs`;
+  }
+  return `${marker}${relative}`;
+}
+
 function causeSummary(failure) {
   const text = `${failure.error || ''}\n${failure.stack || ''}`;
   if (/Timeout .*exceeded|Timed out .*waiting|timeout/i.test(text)) {
@@ -21,13 +32,13 @@ function causeSummary(failure) {
 
 function analysisText(failure) {
   const projects = (failure.projectFailures || []).map((entry) => `${entry.project}（${entry.status}）`).join('、') || '未知';
-  const testLocation = `${failure.specFile || 'tests/e2e/scheduled-unique.spec.mjs'}${failure.line ? `:${failure.line}` : ''}`;
+  const testLocation = `${safeSpecFile(failure.specFile)}${failure.line ? `:${failure.line}` : ''}`;
   const scenario = failure.scenario ? JSON.stringify(failure.scenario) : `run=${failure.scenarioId || 'unknown'}, attempt=${failure.scenarioAttempt || 'unknown'}`;
   return [
-    `同一個新生成場景喺以下環境失敗：${projects}。`,
+    `測試喺以下 project 失敗：${projects}。`,
     `測試位置：\`${testLocation}\`；Playwright case：\`${failure.title}\`。`,
     `場景資料：\`${scenario}\`。`,
-    '本 workflow 會以相同場景同時走桌面 Chromium 及模擬 iPhone WebKit；WebKit 並非實體 iPhone。若只喺一個 project 失敗，優先比較該 project 專屬嘅輸入／互動支援；若兩邊同樣失敗，優先檢查共用 UI 或資料儲存路徑。',
+    '每五分鐘 core run 跑桌面 Chromium、模擬 iPhone WebKit 同 320px compact Chromium；整點 full run 會跑全套 E2E，使用相同三個 project。若只喺一個 project 失敗，優先比較該 project 專屬嘅 viewport／互動支援；若多個 project 同樣失敗，優先檢查共用 UI 或資料儲存路徑。手機瀏覽器均為模擬，並非實體手機。',
     '自動化只報告可重現證據，唔會將推測描述成已證實根因。',
   ].join('\n');
 }
@@ -38,7 +49,7 @@ function screenshotSection(failure, urls) {
     const projectUrls = urls.filter((item) => item.project === entry.project);
     if (!projectUrls.length) continue;
     for (const item of projectUrls) {
-      lines.push(`**${entry.project}**\n\n![${entry.project} scheduled E2E failure screenshot](${item.url})`);
+      lines.push(`**${entry.project}**\n\n![${entry.project} E2E failure screenshot](${item.url})`);
     }
   }
   return lines.length ? lines.join('\n\n') : '截圖未能發布；請查看本次 Actions run 嘅 Playwright artifact。';
@@ -59,14 +70,21 @@ function occurrenceSection(failure, urls, runUrl, runId, sha) {
 }
 
 function initialBody(failure, urls, runUrl, runId, sha, artifactUrl, owner, repo) {
-  const titleLink = `https://github.com/${owner}/${repo}/blob/${sha}/tests/e2e/scheduled-unique.spec.mjs${failure.line ? `#L${failure.line}` : ''}`;
+  const specFile = safeSpecFile(failure.specFile);
+  const titleLink = `https://github.com/${owner}/${repo}/blob/${sha}/${specFile}${failure.line ? `#L${failure.line}` : ''}`;
   const projects = (failure.projectFailures || []).map((entry) => `${entry.project}: ${entry.status}`).join('\n') || '未能讀取 browser project';
+  const rerunProjects = [...new Set((failure.projectFailures || []).map((entry) => entry.project))]
+    .filter((project) => /^[a-z0-9_-]+$/i.test(project))
+    .map((project) => `--project=${project}`)
+    .join(' ') || '--project=desktop-chromium';
+  const compactEnv = rerunProjects.includes('--project=mobile-compact-chromium') ? 'E2E_INCLUDE_COMPACT=1 ' : '';
+  const rerunCommand = `${compactEnv}E2E_SCENARIO_ID=${safeBlock(failure.scenarioId || 'run-id', 100)} E2E_SCENARIO_ATTEMPT=${safeBlock(failure.scenarioAttempt || '1', 20)} npx playwright test ${specFile} ${rerunProjects}`;
   return [
     `<!-- easy3d-e2e-fingerprint:${failure.fingerprint} -->`,
     '## 自動化 E2E 發現',
     '',
     `**測試案例：** [${failure.title}](${titleLink})`,
-    `**測試檔／行號：** \`${failure.specFile || 'tests/e2e/scheduled-unique.spec.mjs'}${failure.line ? `:${failure.line}` : ''}\``,
+    `**測試檔／行號：** \`${specFile}${failure.line ? `:${failure.line}` : ''}\``,
     `**Git commit：** \`${sha}\``,
     `**GitHub Actions：** ${runUrl}`,
     `**完整報告、trace 及原始截圖 artifact（保留 14 日）：** ${artifactUrl}`,
@@ -87,9 +105,9 @@ function initialBody(failure, urls, runUrl, runId, sha, artifactUrl, owner, repo
     '',
     '### 建議解決方法',
     '1. 先按上面嘅測試行號、錯誤訊息同 screenshot 定位失敗步驟，檢查 `app.js`／相關 UI component 嘅狀態更新、互動或本機保存流程。',
-    '2. 對照桌面同手機 project 嘅結果；確認係產品回歸、裝置差異，定 runner／測試 harness 問題，並喺 Issue 留下已確認嘅根因。',
+    '2. 對照桌面、模擬手機同 compact project 嘅結果；確認係產品回歸、viewport／裝置差異，定 runner／測試 harness 問題，並喺 Issue 留下已確認嘅根因。',
     '3. 若確認係 app 缺陷，修正產品邏輯並保留／補充最小 regression test；若係測試或 CI 問題，修正測試基建而唔好誤改產品程式碼。',
-    `4. 修正後用同一場景重跑：\`E2E_SCENARIO_ID=${safeBlock(failure.scenarioId || 'run-id', 100)} E2E_SCENARIO_ATTEMPT=${safeBlock(failure.scenarioAttempt || '1', 20)} npx playwright test tests/e2e/scheduled-unique.spec.mjs --project=desktop-chromium --project=mobile-webkit\`，再確認兩邊都通過。`,
+    `4. 修正後用同一場景重跑失敗測試檔及 project：\`${rerunCommand}\`，再確認相關 project 都通過。`,
     '',
     '**修復狀態：未修復／未核實。** 此 Issue 係自動化發現；除非有人按證據完成源碼分析及回歸驗證，否則唔會聲稱根因或修復已確認。',
     '',
@@ -99,17 +117,6 @@ function initialBody(failure, urls, runUrl, runId, sha, artifactUrl, owner, repo
 
 async function publishEvidence({ github, owner, repo, context, failures }) {
   const branch = 'qa/scheduled-e2e-evidence';
-  let parentSha = context.sha;
-  let refExists = false;
-  try {
-    const ref = await github.rest.git.getRef({ owner, repo, ref: `heads/${branch}` });
-    parentSha = ref.data.object.sha;
-    refExists = true;
-  } catch (error) {
-    if (error.status !== 404) throw error;
-  }
-
-  const baseCommit = await github.rest.git.getCommit({ owner, repo, commit_sha: parentSha });
   const entries = [];
   const urlsByFingerprint = new Map();
   for (const failure of failures) {
@@ -136,28 +143,47 @@ async function publishEvidence({ github, owner, repo, context, failures }) {
   }
 
   if (!entries.length) throw new Error('No failure screenshots were available to publish.');
-  const tree = await github.rest.git.createTree({ owner, repo, base_tree: baseCommit.data.tree.sha, tree: entries });
-  const commit = await github.rest.git.createCommit({
-    owner,
-    repo,
-    message: `Publish scheduled E2E screenshot evidence for run ${context.runId}`,
-    tree: tree.data.sha,
-    parents: [parentSha],
-  });
-  if (refExists) {
-    await github.rest.git.updateRef({ owner, repo, ref: `heads/${branch}`, sha: commit.data.sha, force: false });
-  } else {
-    await github.rest.git.createRef({ owner, repo, ref: `refs/heads/${branch}`, sha: commit.data.sha });
+  let commitSha;
+  for (let attempt = 1; attempt <= 4; attempt += 1) {
+    let parentSha = context.sha;
+    let refExists = false;
+    try {
+      const ref = await github.rest.git.getRef({ owner, repo, ref: `heads/${branch}` });
+      parentSha = ref.data.object.sha;
+      refExists = true;
+    } catch (error) {
+      if (error.status !== 404) throw error;
+    }
+    const baseCommit = await github.rest.git.getCommit({ owner, repo, commit_sha: parentSha });
+    const tree = await github.rest.git.createTree({ owner, repo, base_tree: baseCommit.data.tree.sha, tree: entries });
+    const commit = await github.rest.git.createCommit({
+      owner,
+      repo,
+      message: `Publish scheduled E2E screenshot evidence for run ${context.runId}`,
+      tree: tree.data.sha,
+      parents: [parentSha],
+    });
+    try {
+      if (refExists) {
+        await github.rest.git.updateRef({ owner, repo, ref: `heads/${branch}`, sha: commit.data.sha, force: false });
+      } else {
+        await github.rest.git.createRef({ owner, repo, ref: `refs/heads/${branch}`, sha: commit.data.sha });
+      }
+      commitSha = commit.data.sha;
+      break;
+    } catch (error) {
+      if (![409, 422].includes(error.status) || attempt === 4) throw error;
+    }
   }
 
   const urlsByFingerprintWithPublicUrl = new Map();
   for (const [fingerprint, urls] of urlsByFingerprint.entries()) {
     urlsByFingerprintWithPublicUrl.set(fingerprint, urls.map((item) => ({
       project: item.project,
-      url: `https://raw.githubusercontent.com/${owner}/${repo}/${commit.data.sha}/${item.relativePath}`,
+      url: `https://github.com/${owner}/${repo}/blob/${commitSha}/${item.relativePath}?raw=true`,
     })));
   }
-  return { commitSha: commit.data.sha, urlsByFingerprint: urlsByFingerprintWithPublicUrl };
+  return { commitSha, urlsByFingerprint: urlsByFingerprintWithPublicUrl };
 }
 
 module.exports = async function publishScheduledE2eIssues({ github, context, core }) {
@@ -167,9 +193,13 @@ module.exports = async function publishScheduledE2eIssues({ github, context, cor
   if (!fs.existsSync(inputPath)) throw new Error(`Failure data is missing: ${inputPath}`);
   const parsed = JSON.parse(fs.readFileSync(inputPath, 'utf8'));
   if (parsed.reportUnavailable) throw new Error('Playwright failed before producing its JSON report; no verified screenshot-backed defect Issue can be created.');
-  const failures = parsed.failures || [];
+  const failures = (parsed.failures || []).filter((failure) => {
+    const supported = failure.projectFailures?.length && failure.projectFailures.every((entry) => entry.screenshots?.length && entry.screenshots.every((file) => fs.existsSync(path.resolve(file))));
+    if (!supported) core.warning(`Cannot publish screenshot-backed issue for ${failure.title}: at least one failing project has no screenshot. See the Actions log and artifact.`);
+    return supported;
+  });
   if (!failures.length) {
-    core.info('No Playwright failures; no Issue was created.');
+    core.info('No screenshot-backed Playwright failures to publish; no Issue was created.');
     return;
   }
 
