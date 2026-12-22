@@ -749,7 +749,7 @@ const BLUETOOTH_PROFILES=Object.freeze({
 function parseBluetoothText(raw,defaultUnit="m"){
  const text=String(raw??"").trim();
  if(!text||text.length>120)return null;
- const cleaned=text.replace(/[\r\n\0]+/g," ").replace(/^[^0-9+\-.]+(?=\d|[+\-]\d)/,"").trim();
+ const cleaned=text.replace(/[\r\n\0]+/g," ").replace(/^(?:dist(?:ance)?|d|l(?:en(?:gth)?)?|meas(?:urement)?|val(?:ue)?|reading)\s*[:=]\s*/i,"").trim();
  const ftIn=cleaned.match(/^([+-]?\d+)\s*(?:'|’|ft)\s*(\d+(?:\.\d+)?)\s*(?:"|”|in)?$/i);
  if(ftIn){
   const feet=Number(ftIn[1]),inch=Number(ftIn[2]);
