@@ -1,5 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 const port = Number(process.env.PLAYWRIGHT_PORT || 4173);
+// Pin the scheduled-unique scenario ID once, in the main process, so worker
+// processes inherit the same value. Computing Date.now() inside the spec
+// gave the collector and the worker different test titles (#140).
+if (!process.env.E2E_SCENARIO_ID && !process.env.GITHUB_RUN_ID) {
+  process.env.E2E_SCENARIO_ID = String(Date.now());
+}
 const deployedBaseURL = process.env.PLAYWRIGHT_BASE_URL;
 const baseURL = deployedBaseURL || `http://127.0.0.1:${port}`;
 const python = process.platform === 'win32' ? 'python' : 'python3';
