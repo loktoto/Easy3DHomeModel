@@ -53,6 +53,19 @@ test('strict import accepts legacy one-floor plans omitting floor while still re
  delete twoFloor.walls[0].floor;
  assert.throws(()=>G.fileImport(JSON.stringify(twoFloor),{rejectCorrections:true}),/walls\[0\]\.floor: \(missing\)/);
 });
+test('strict import rejects wall endpoints far outside the house footprint (#150)',()=>{
+ const base=()=>JSON.parse(G.fileExport(G.home({width:9,depth:7,bedrooms:2})));
+ const ay=base();ay.project.walls[0].a.y=250;
+ assert.throws(()=>G.fileImport(JSON.stringify(ay),{rejectCorrections:true}),/walls\[0\]\.a\.y.*outside house bounds/);
+ const bx=base();bx.project.walls[0].b.x=-30;
+ assert.throws(()=>G.fileImport(JSON.stringify(bx),{rejectCorrections:true}),/walls\[0\]\.b\.x.*outside house bounds/);
+ const ax=base();ax.project.walls[0].a.x=-999;
+ assert.throws(()=>G.fileImport(JSON.stringify(ax),{rejectCorrections:true}),/walls\[0\]\.a\.x.*outside house bounds/);
+ assert.doesNotThrow(()=>G.fileImport(JSON.stringify(base()),{rejectCorrections:true}));
+ // A short wall just outside the footprint within the 5 m margin still imports.
+ const near=base();near.project.walls.push({id:'extra-wall',a:{x:9,y:7},b:{x:12,y:7},height:2.7,thickness:.13,floor:0});
+ assert.doesNotThrow(()=>G.fileImport(JSON.stringify(near),{rejectCorrections:true}));
+});
 test('strict import allows hand-drawn rooms with negative wall coordinates while rejecting out-of-plan furniture (#129)',()=>{
  const m=G.empty('Centered room');
  m.walls=[G.wall([-2,-2],[2,-2]),G.wall([2,-2],[2,2]),G.wall([2,2],[-2,2]),G.wall([-2,2],[-2,-2])];
