@@ -721,6 +721,7 @@ function renderProjects(){
   if(client.client||client.reference)sub.textContent+=" · "+[client.client,client.reference,clientStatusLabel(client.status)].filter(Boolean).join(" · ");
   txt.append(name,sub);const buttons=document.createElement("div");buttons.className="buttons";
   if(p.id!==state.activeId){const b=document.createElement("button");b.textContent=t("開啟");b.onclick=()=>switchProject(p.id);buttons.append(b);}
+  const dup=document.createElement("button");dup.textContent=t("複製專案");dup.dataset.action="duplicate-project";dup.dataset.projectId=p.id;dup.onclick=()=>duplicateProject(p.id);buttons.append(dup);
   const remove=document.createElement("button");remove.textContent=t("刪除");remove.className="danger";remove.disabled=state.projects.length===1;
   remove.onclick=()=>{if(!confirm(t("永久刪除「")+p.name+t("」？此操作無法復原，建議先匯出 JSON。")))return;
    state.projects=state.projects.filter(v=>v.id!==p.id);if(p.id===state.activeId){state.activeId=state.projects[0].id;clearUndo();fit();}
@@ -738,6 +739,21 @@ function switchProject(id){
  toast(t("已載入專案：")+active().name);
 }
 function projectCapacity(){if(state.projects.length<MAX_LOCAL_PROJECTS)return true;alert(t("Local project limit"));return false;}
+function duplicateProject(id){
+ const source=state.projects.find(p=>p.id===id);if(!source||!projectCapacity())return;
+ const suffix=t(" 副本"),taken=new Set(state.projects.map(p=>p.name));
+ let name=G.clipText(source.name,Math.max(0,80-suffix.length))+suffix;
+ for(let n=2;taken.has(name);n++){const tail=suffix+" "+n;name=G.clipText(source.name,Math.max(0,80-tail.length))+tail;}
+ const copy=JSON.parse(JSON.stringify(source));
+ copy.id=G.uid();copy.name=name;copy.data.name=name;copy.cloudRef=null;
+ copy.createdAt=new Date().toISOString();copy.updatedAt=copy.createdAt;
+ copy.versions=(copy.versions||[]).map(v=>({...v,id:G.uid()}));
+ const before=state.projects,beforeActive=state.activeId;
+ state.projects=[...state.projects,copy];state.activeId=copy.id;saveNow();
+ if($("saveStatus").classList.contains("error")){state.projects=before;state.activeId=beforeActive;renderProjects();refresh();return;}
+ clearUndo();$("projectsDialog").close();fit();refresh();
+ toast(t("已複製專案：")+name);
+}
 function createProject(demoMode=false){
  if(!projectCapacity())return;
  const p=newProject(demoMode?G.demo():G.empty());

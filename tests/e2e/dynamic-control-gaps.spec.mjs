@@ -31,7 +31,7 @@ for(const locale of locales){
   }
   await page.locator('#projectSearch').fill('QA client '+locale);
   const row=page.locator('#projectList .project-item');await expect(row).toHaveCount(1);
-  await row.locator('button:not(.danger)').click();expect((await state(page)).activeId).toBe(demoId);
+  await row.locator('button:not(.danger):not([data-action="duplicate-project"])').click();expect((await state(page)).activeId).toBe(demoId);
   await page.locator('#projectsButton').click();await page.locator('#projectSearch').fill('QA demo '+locale);
   page.once('dialog',d=>d.dismiss());await row.locator('button.danger').click();await expect(row).toHaveCount(1);
   await page.screenshot({path:info.outputPath(locale+'-project-cancel.png')});
