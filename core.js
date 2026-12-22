@@ -522,7 +522,7 @@ const units=["m","cm","mm","ft-in"];
 const factors={m:1,cm:100,mm:1000};
 function unitValue(m,unit){
  if(unit==="ft-in"){const neg=m<0?"-":"",inches=Math.abs(m)/.0254;let feet=Math.floor(inches/12),rest=round(inches-feet*12,6);if(rest>=12){feet++;rest=0;}return neg+feet+"' "+rest+'"';}
- return String(round(m*(factors[unit]||1),9));
+ return String(round(round(m,6)*(factors[unit]||1),6));
 }
 function parseUnit(value,unit){
  const s=String(value).trim();if(!s)return NaN;

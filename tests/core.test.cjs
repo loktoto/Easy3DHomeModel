@@ -225,3 +225,13 @@ test("LiDAR downsampling does not alias with periodic vertex order (#156)",()=>{
  assert.ok(plan&&plan.walls.length>=4,`expected >=4 walls, got ${plan&&plan.walls.length}`);
  assert.equal(plan.stats.fallbackEnvelope,false);
 });
+test("unit values round-trip through ft-in without float tails",()=>{
+ for(const m of [8,6,4,24,2.7]){
+  const back=G.parseUnit(G.unitValue(m,"ft-in"),"ft-in");
+  assert.equal(G.unitValue(back,"m"),String(m));
+  assert.equal(G.unitValue(back,"cm"),String(m*100));
+  assert.equal(G.unitValue(back,"mm"),String(m*1000));
+ }
+ assert.equal(G.unitValue(1.2345678,"m"),"1.234568");
+ assert.equal(G.unitValue(1.2345678,"mm"),"1234.568");
+});
