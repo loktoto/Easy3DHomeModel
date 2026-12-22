@@ -692,7 +692,7 @@ function renderInspector(){
     t('<p class="tip">「離起點」為開口<b>中心</b>到牆起點的距離。上面列出開口兩側剩餘牆長，方便預留門邊傢俬空間。</p>')+inspectorActions();
  }else if(s.kind==="furniture"){
   html='<div class="item-summary"><strong>'+esc(o.name)+'</strong><small>'+(o.locked?t("🔒 已鎖定位置"):t("可拖動及修改尺寸"))+'</small></div>'+
-    t('<div class="field"><label for="objName">傢俬名稱</label><input id="objName" data-prop="name" maxlength="80" value="')+esc(o.name)+'"></div>'+
+    t('<div class="field"><label for="objName">傢俬名稱</label><input id="objName" data-prop="name" data-grapheme-max="80" value="')+esc(o.name)+'"></div>'+
     '<h3>'+t('實際尺寸（米）').replace(/(?:（米）|\s*\(m\))$/,'')+' ('+unitLabel()+')</h3><div class="fields3"'+(unit==="ft-in"?' style="grid-template-columns:1fr"':'')+'>'+field(t("闊 (m)"),"w",o.w)+field(t("深 (m)"),"d",o.d)+field(t("高 (m)"),"h",o.h)+'</div>'+
     t('<h3>擺放位置</h3><div class="fields2">')+field(t("中心 X"),"x",o.x)+field(t("中心 Y"),"y",o.y)+field(t("旋轉 (°)"),"rotation",G.round(o.rotation*180/Math.PI,1),"1")+
     t('<div class="field"><label for="colorInput">顏色</label><input id="colorInput" data-prop="color" type="color" value="')+esc(o.color)+'"></div></div>'+
@@ -1613,6 +1613,20 @@ function bind(){
  $("projectName").addEventListener("change",e=>{
   const name=G.clipText(e.target.value.trim(),80)||t("我的平面圖");
   active().name=name;model().name=name;scheduleSave();refresh();
+ });
+ // Enforce name length limits by grapheme cluster instead of maxlength,
+ // which counts UTF-16 code units and can split emoji mid-cluster (#152).
+ document.addEventListener("input",e=>{
+  const el=e.target,max=Number(el?.dataset?.graphemeMax);
+  if(!max||e.isComposing||typeof el.value!=="string")return;
+  const clipped=G.clipText(el.value,max);
+  if(clipped===el.value)return;
+  const pos=el.selectionStart;el.value=clipped;
+  try{el.setSelectionRange(Math.min(pos,clipped.length),Math.min(pos,clipped.length));}catch{}
+ });
+ document.addEventListener("compositionend",e=>{
+  const el=e.target,max=Number(el?.dataset?.graphemeMax);
+  if(max&&typeof el.value==="string")el.value=G.clipText(el.value,max);
  });
  const cats=$("furnitureCatalog");for(const c of G.catalog){
   const btn=document.createElement("button"),icon=document.createElement("canvas"),label=document.createElement("strong"),size=document.createElement("small");
