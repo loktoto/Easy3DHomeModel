@@ -1461,7 +1461,7 @@ function buildHome(){
 }
 function renderClearance(){
  const box=$("clearanceList"),n=Number($("clearanceLimit").value);box.replaceChildren();const heading=document.createElement("strong");heading.textContent=t("淨距提示");box.append(heading);
- if(!Number.isFinite(n)||n<0||n>100)return;
+ if(!Number.isFinite(n)||n<0||n>100){const p=document.createElement("p");p.className="muted";p.textContent=t("最小建議淨距必須在 0 至 100 cm 之間。");box.append(p);return;}
  const items=G.clearanceWarnings(model(),n/100);
  if(!items.length){const p=document.createElement("p");p.className="muted";p.textContent=t("沒有低於設定值的淨距。");box.append(p);}
  for(const item of items.slice(0,100)){const div=document.createElement("div");div.className="issue";div.textContent=item.name+" · "+t(item.kind==="wall"?"與牆身":"傢俬之間")+" · "+fmt(item.distance);box.append(div);}
