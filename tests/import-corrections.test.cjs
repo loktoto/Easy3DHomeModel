@@ -62,3 +62,10 @@ test('strict import allows hand-drawn rooms with negative wall coordinates while
  demo.furniture[0].x=-2;
  assert.throws(()=>G.fileImport(JSON.stringify(demo),{rejectCorrections:true}),/outside plan area/);
 });
+test('strict import rejects null array elements with a clean message, not a TypeError (#155)',()=>{
+ for(const key of ['walls','openings','furniture','measurements']){
+  const m=G.home({width:9,depth:7,bedrooms:2});m[key].push(null);
+  assert.throws(()=>G.fileImport(JSON.stringify(m),{rejectCorrections:true}),e=>!/TypeError|Cannot read properties/.test(e.message)&&e.message.includes(key+'.length'),key);
+  assert.doesNotThrow(()=>G.fileImport(JSON.stringify(m)),key+' legacy');
+ }
+});

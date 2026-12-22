@@ -2139,20 +2139,21 @@ function sanitize(raw){
  const safeFloor=v=>clamp(Math.round(num(v&&v.floor,0)),0,m.floorCount-1);
  const seen=new Set();
  function id(v){const key=typeof v==="string"&&v.length<100?v:uid();if(seen.has(key)){const next=uid();seen.add(next);return next;}seen.add(key);return key;}
- m.walls=raw.walls.map(w=>({id:id(w.id),a:safePoint(w.a),b:safePoint(w.b),height:clamp(num(w.height,2.7),1.7,6),thickness:clamp(num(w.thickness,.13),.05,.8),floor:safeFloor(w)})).filter(w=>length(w.a,w.b)>=.1);
+ const isObj=v=>v&&typeof v==="object"&&!Array.isArray(v);
+ m.walls=raw.walls.filter(isObj).map(w=>({id:id(w.id),a:safePoint(w.a),b:safePoint(w.b),height:clamp(num(w.height,2.7),1.7,6),thickness:clamp(num(w.thickness,.13),.05,.8),floor:safeFloor(w)})).filter(w=>length(w.a,w.b)>=.1);
  const wallIds=new Set(m.walls.map(w=>w.id));
- m.openings=raw.openings.filter(o=>wallIds.has(o.wallId)&&["door","window"].includes(o.type)).map(o=>{
+ m.openings=raw.openings.filter(isObj).filter(o=>wallIds.has(o.wallId)&&["door","window"].includes(o.type)).map(o=>{
    const w=m.walls.find(v=>v.id===o.wallId),len=length(w.a,w.b);
    const width=clamp(num(o.width,.8),.3,Math.min(3,len*.9));
    const sill=o.type==="door"?0:clamp(num(o.sill,.9),.2,Math.max(.2,w.height-.3));
   const height=clamp(num(o.height,o.type==="door"?2.1:1.1),.3,Math.max(.3,w.height-sill));
   return {id:id(o.id),wallId:w.id,type:o.type,width,offset:clamp(num(o.offset,len/2),width/2,len-width/2),height,sill,floor:safeFloor(w)};
  }).filter(o=>o.width>=.3);
- m.furniture=raw.furniture.map(f=>{
+ m.furniture=raw.furniture.filter(isObj).map(f=>{
    const c=catalog.find(v=>v.type===f.type)||catalog[catalog.length-1];
    return {id:id(f.id),type:c.type,name:safeName(f.name,c.name),x:safePos(f.x),y:safePos(f.y),w:clamp(num(f.w,c.w),.1,15),d:clamp(num(f.d,c.d),.1,15),h:clamp(num(f.h,c.h),.1,6),rotation:clamp(num(f.rotation),-Math.PI*100,Math.PI*100),locked:f.locked===true,color:/^#[0-9a-f]{6}$/i.test(f.color||"")?f.color:c.color,floor:safeFloor(f)};
  });
- m.measurements=raw.measurements.map(q=>({id:id(q.id),a:safePoint(q.a),b:safePoint(q.b),floor:safeFloor(q)}));
+ m.measurements=raw.measurements.filter(isObj).map(q=>({id:id(q.id),a:safePoint(q.a),b:safePoint(q.b),floor:safeFloor(q)}));
  if(raw.shopping)m.shopping=cleanShopping(raw.shopping);
  if(raw.budget)m.budget=cleanBudget(raw.budget);
  if(raw.traces)m.traces=cleanTraces(raw.traces,m.floorCount);
