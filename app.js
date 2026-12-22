@@ -692,7 +692,7 @@ function renderInspector(){
     t('<p class="tip">「離起點」為開口<b>中心</b>到牆起點的距離。上面列出開口兩側剩餘牆長，方便預留門邊傢俬空間。</p>')+inspectorActions();
  }else if(s.kind==="furniture"){
   html='<div class="item-summary"><strong>'+esc(o.name)+'</strong><small>'+(o.locked?t("🔒 已鎖定位置"):t("可拖動及修改尺寸"))+'</small></div>'+
-    t('<div class="field"><label for="objName">傢俬名稱</label><input id="objName" data-prop="name" maxlength="80" value="')+esc(o.name)+'"></div>'+
+    t('<div class="field"><label for="objName">傢俬名稱</label><input id="objName" data-prop="name" data-grapheme-max="80" value="')+esc(o.name)+'"></div>'+
     '<h3>'+t('實際尺寸（米）').replace(/(?:（米）|\s*\(m\))$/,'')+' ('+unitLabel()+')</h3><div class="fields3"'+(unit==="ft-in"?' style="grid-template-columns:1fr"':'')+'>'+field(t("闊 (m)"),"w",o.w)+field(t("深 (m)"),"d",o.d)+field(t("高 (m)"),"h",o.h)+'</div>'+
     t('<h3>擺放位置</h3><div class="fields2">')+field(t("中心 X"),"x",o.x)+field(t("中心 Y"),"y",o.y)+field(t("旋轉 (°)"),"rotation",G.round(o.rotation*180/Math.PI,1),"1")+
     t('<div class="field"><label for="colorInput">顏色</label><input id="colorInput" data-prop="color" type="color" value="')+esc(o.color)+'"></div></div>'+
@@ -721,6 +721,7 @@ function renderProjects(){
   if(client.client||client.reference)sub.textContent+=" · "+[client.client,client.reference,clientStatusLabel(client.status)].filter(Boolean).join(" · ");
   txt.append(name,sub);const buttons=document.createElement("div");buttons.className="buttons";
   if(p.id!==state.activeId){const b=document.createElement("button");b.textContent=t("開啟");b.onclick=()=>switchProject(p.id);buttons.append(b);}
+  const dup=document.createElement("button");dup.textContent=t("複製專案");dup.dataset.action="duplicate-project";dup.dataset.projectId=p.id;dup.onclick=()=>duplicateProject(p.id);buttons.append(dup);
   const remove=document.createElement("button");remove.textContent=t("刪除");remove.className="danger";remove.disabled=state.projects.length===1;
   remove.onclick=()=>{if(!confirm(t("永久刪除「")+p.name+t("」？此操作無法復原，建議先匯出 JSON。")))return;
    state.projects=state.projects.filter(v=>v.id!==p.id);if(p.id===state.activeId){state.activeId=state.projects[0].id;clearUndo();fit();}
@@ -738,6 +739,21 @@ function switchProject(id){
  toast(t("已載入專案：")+active().name);
 }
 function projectCapacity(){if(state.projects.length<MAX_LOCAL_PROJECTS)return true;alert(t("Local project limit"));return false;}
+function duplicateProject(id){
+ const source=state.projects.find(p=>p.id===id);if(!source||!projectCapacity())return;
+ const suffix=t(" 副本"),taken=new Set(state.projects.map(p=>p.name));
+ let name=G.clipText(source.name,Math.max(0,80-suffix.length))+suffix;
+ for(let n=2;taken.has(name);n++){const tail=suffix+" "+n;name=G.clipText(source.name,Math.max(0,80-tail.length))+tail;}
+ const copy=JSON.parse(JSON.stringify(source));
+ copy.id=G.uid();copy.name=name;copy.data.name=name;copy.cloudRef=null;
+ copy.createdAt=new Date().toISOString();copy.updatedAt=copy.createdAt;
+ copy.versions=(copy.versions||[]).map(v=>({...v,id:G.uid()}));
+ const before=state.projects,beforeActive=state.activeId;
+ state.projects=[...state.projects,copy];state.activeId=copy.id;saveNow();
+ if($("saveStatus").classList.contains("error")){state.projects=before;state.activeId=beforeActive;renderProjects();refresh();return;}
+ clearUndo();$("projectsDialog").close();fit();refresh();
+ toast(t("已複製專案：")+name);
+}
 function createProject(demoMode=false){
  if(!projectCapacity())return;
  const p=newProject(demoMode?G.demo():G.empty());
@@ -1150,7 +1166,7 @@ function renderLidarStats(){
  $("lidarStats").hidden=false;
  $("lidarBounds").textContent=fmt(res.bounds.width)+" × "+fmt(res.bounds.height)+" · H "+fmt(res.wallHeight);
  $("lidarCounts").textContent=res.walls.length+t(" 幅牆 · ")+res.openings.length+t(" 個門窗 · ")+res.furniture.length+t(" 件傢俬");
- $("lidarStatus").textContent=(res.stats.structured?t("RoomPlan 結構化資料已載入"):t("已分析 ")+res.stats.sourcePoints+t(" 個 3D 點雲")+" ("+res.dominantAngleDeg+"°)")+(res.stats.fallbackEnvelope?" · "+t("已使用外圍輪廓估算"):"");
+ $("lidarStatus").textContent=(res.stats.structured?t("RoomPlan 結構化資料已載入"):t("已分析 ")+res.stats.sourcePoints+t(" 個 3D 點雲")+" ("+res.dominantAngleDeg+"°)")+(res.stats.fallbackEnvelope?" · "+t("已使用外圍輪廓估算"):"")+(res.stats.warnings?.includes("scan-missing-dimensions")?" · ⚠ "+t("掃描資料不完整：部分物件缺少尺寸，已用預設值"):"")+(res.stats.warnings?.includes("scan-malformed-lines")?" · ⚠ "+t("掃描檔案可能已損壞或截斷：部分數據無法讀取"):"");
 }
 function resetLidarSource(){
  lidarState.request++;
@@ -1461,7 +1477,7 @@ function buildHome(){
 }
 function renderClearance(){
  const box=$("clearanceList"),n=Number($("clearanceLimit").value);box.replaceChildren();const heading=document.createElement("strong");heading.textContent=t("淨距提示");box.append(heading);
- if(!Number.isFinite(n)||n<0||n>100)return;
+ if(!Number.isFinite(n)||n<0||n>100){const p=document.createElement("p");p.className="muted";p.textContent=t("最小建議淨距必須在 0 至 100 cm 之間。");box.append(p);return;}
  const items=G.clearanceWarnings(model(),n/100);
  if(!items.length){const p=document.createElement("p");p.className="muted";p.textContent=t("沒有低於設定值的淨距。");box.append(p);}
  for(const item of items.slice(0,100)){const div=document.createElement("div");div.className="issue";div.textContent=item.name+" · "+t(item.kind==="wall"?"與牆身":"傢俬之間")+" · "+fmt(item.distance);box.append(div);}
@@ -1613,6 +1629,20 @@ function bind(){
  $("projectName").addEventListener("change",e=>{
   const name=G.clipText(e.target.value.trim(),80)||t("我的平面圖");
   active().name=name;model().name=name;scheduleSave();refresh();
+ });
+ // Enforce name length limits by grapheme cluster instead of maxlength,
+ // which counts UTF-16 code units and can split emoji mid-cluster (#152).
+ document.addEventListener("input",e=>{
+  const el=e.target,max=Number(el?.dataset?.graphemeMax);
+  if(!max||e.isComposing||typeof el.value!=="string")return;
+  const clipped=G.clipText(el.value,max);
+  if(clipped===el.value)return;
+  const pos=el.selectionStart;el.value=clipped;
+  try{el.setSelectionRange(Math.min(pos,clipped.length),Math.min(pos,clipped.length));}catch{}
+ });
+ document.addEventListener("compositionend",e=>{
+  const el=e.target,max=Number(el?.dataset?.graphemeMax);
+  if(max&&typeof el.value==="string")el.value=G.clipText(el.value,max);
  });
  const cats=$("furnitureCatalog");for(const c of G.catalog){
   const btn=document.createElement("button"),icon=document.createElement("canvas"),label=document.createElement("strong"),size=document.createElement("small");

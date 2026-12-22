@@ -14,7 +14,7 @@ jobs:
         browser: [desktop-chromium, mobile-webkit]
         shard: [1, 2, 3, 4]
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,10 +26,12 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Install Chromium and WebKit
         run: npx playwright install --with-deps chromium webkit
+      # Let Playwright finalize its reports before the step deadline.
       - name: Run browser E2E tests
-        run: npx playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/4
+        timeout-minutes: 40
+        run: npx playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/4 --global-timeout=2280000
       - name: Upload screenshots and traces
-        if: ${{ !cancelled() }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: easy-home-3d-e2e-${{ matrix.browser }}-${{ matrix.shard }}-results
@@ -37,7 +39,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Upload HTML report
-        if: ${{ !cancelled() }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: easy-home-3d-e2e-${{ matrix.browser }}-${{ matrix.shard }}-report

@@ -74,7 +74,7 @@
     </div>
     <div class="project-head">
       <label class="sr-only" for="projectName">專案名稱</label>
-      <input id="projectName" maxlength="80" value="我的平面圖" aria-label="專案名稱" title="編輯專案名稱">
+      <input id="projectName" data-grapheme-max="80" value="我的平面圖" aria-label="專案名稱" title="編輯專案名稱">
       <span id="saveStatus" class="save-status" aria-live="polite">本機儲存</span>
     </div>
     <div class="head-actions">
@@ -196,7 +196,7 @@
   <div class="dialog-head"><h2>建屋精靈 · 由零起一間屋</h2><button class="close-dialog" data-close="homeDialog" aria-label="關閉">✕</button></div>
   <p class="muted">輸入大致尺寸，即時產生外牆、間隔牆、大門、窗戶、廚廁設備、睡房床及衣櫃。所有物件其後都可以逐項修改。</p>
   <div class="wizard-grid">
-    <div class="field"><label for="homeName">專案名稱</label><input id="homeName" value="我的新居" maxlength="80"></div>
+    <div class="field"><label for="homeName">專案名稱</label><input id="homeName" data-grapheme-max="80" value="我的新居"></div>
     <div class="field"><label for="homeWidth">總長 (m)</label><input id="homeWidth" type="number" min="4" max="24" step="0.1" value="8" inputmode="decimal"></div>
     <div class="field"><label for="homeDepth">總闊 (m)</label><input id="homeDepth" type="number" min="4" max="24" step="0.1" value="6" inputmode="decimal"></div>
     <div class="field"><label for="homeBedrooms">睡房數目</label><select id="homeBedrooms"><option value="1">1 間</option><option value="2" selected>2 間</option><option value="3">3 間</option></select></div>

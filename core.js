@@ -276,20 +276,21 @@ function sanitize(raw){
  const safeFloor=v=>clamp(Math.round(num(v&&v.floor,0)),0,m.floorCount-1);
  const seen=new Set();
  function id(v){const key=typeof v==="string"&&v.length<100?v:uid();if(seen.has(key)){const next=uid();seen.add(next);return next;}seen.add(key);return key;}
- m.walls=raw.walls.map(w=>({id:id(w.id),a:safePoint(w.a),b:safePoint(w.b),height:clamp(num(w.height,2.7),1.7,6),thickness:clamp(num(w.thickness,.13),.05,.8),floor:safeFloor(w)})).filter(w=>length(w.a,w.b)>=.1);
+ const isObj=v=>v&&typeof v==="object"&&!Array.isArray(v);
+ m.walls=raw.walls.filter(isObj).map(w=>({id:id(w.id),a:safePoint(w.a),b:safePoint(w.b),height:clamp(num(w.height,2.7),1.7,6),thickness:clamp(num(w.thickness,.13),.05,.8),floor:safeFloor(w)})).filter(w=>length(w.a,w.b)>=.1);
  const wallIds=new Set(m.walls.map(w=>w.id));
- m.openings=raw.openings.filter(o=>wallIds.has(o.wallId)&&["door","window"].includes(o.type)).map(o=>{
+ m.openings=raw.openings.filter(isObj).filter(o=>wallIds.has(o.wallId)&&["door","window"].includes(o.type)).map(o=>{
    const w=m.walls.find(v=>v.id===o.wallId),len=length(w.a,w.b);
    const width=clamp(num(o.width,.8),.3,Math.min(3,len*.9));
    const sill=o.type==="door"?0:clamp(num(o.sill,.9),.2,Math.max(.2,w.height-.3));
   const height=clamp(num(o.height,o.type==="door"?2.1:1.1),.3,Math.max(.3,w.height-sill));
   return {id:id(o.id),wallId:w.id,type:o.type,width,offset:clamp(num(o.offset,len/2),width/2,len-width/2),height,sill,floor:safeFloor(w)};
  }).filter(o=>o.width>=.3);
- m.furniture=raw.furniture.map(f=>{
+ m.furniture=raw.furniture.filter(isObj).map(f=>{
    const c=catalog.find(v=>v.type===f.type)||catalog[catalog.length-1];
    return {id:id(f.id),type:c.type,name:safeName(f.name,c.name),x:safePos(f.x),y:safePos(f.y),w:clamp(num(f.w,c.w),.1,15),d:clamp(num(f.d,c.d),.1,15),h:clamp(num(f.h,c.h),.1,6),rotation:clamp(num(f.rotation),-Math.PI*100,Math.PI*100),locked:f.locked===true,color:/^#[0-9a-f]{6}$/i.test(f.color||"")?f.color:c.color,floor:safeFloor(f)};
  });
- m.measurements=raw.measurements.map(q=>({id:id(q.id),a:safePoint(q.a),b:safePoint(q.b),floor:safeFloor(q)}));
+ m.measurements=raw.measurements.filter(isObj).map(q=>({id:id(q.id),a:safePoint(q.a),b:safePoint(q.b),floor:safeFloor(q)}));
  if(raw.shopping)m.shopping=cleanShopping(raw.shopping);
  if(raw.budget)m.budget=cleanBudget(raw.budget);
  if(raw.traces)m.traces=cleanTraces(raw.traces,m.floorCount);
@@ -503,6 +504,31 @@ function importCorrections(raw,clean){
    else if(b&&Number.isFinite(Number(v))&&(Number(v)<lo-margin||Number(v)>hi+margin))changed("furniture["+i+"]."+axis,v,"(outside house bounds)");
   }
  });
+ // Wall endpoints define the footprint itself, so validate each wall against
+ // the footprint formed by the remaining walls on its floor (leave-one-out).
+ // sanitize only clamps coordinates to ±1000, so one corrupted endpoint
+ // (a.y=250 or a.x=-999 on a 9 m plan) otherwise passes untouched and
+ // silently stretches the whole plan. A wall longer than 100 m is rejected
+ // outright: no supported plan (wizard maximum 24 m) comes close.
+ const rawWalls=Array.isArray(raw?.walls)?raw.walls:[];
+ const wallFloorOf=item=>typeof item?.floor==="number"&&Number.isFinite(item.floor)?clamp(Math.round(item.floor),0,Math.max(0,clean.floorCount-1)):0;
+ const finitePoint=p=>p&&typeof p==="object"&&Number.isFinite(Number(p.x))&&Number.isFinite(Number(p.y))?{x:Number(p.x),y:Number(p.y)}:null;
+ rawWalls.forEach((item,i)=>{
+  if(!item||typeof item!=="object")return;
+  const a=finitePoint(item.a),b=finitePoint(item.b);if(!a||!b)return;
+  const len=Math.hypot(b.x-a.x,b.y-a.y);
+  if(len>100)changed("walls["+i+"]",round(len,2)+" m wall","(outside house bounds)");
+  const others=[];
+  rawWalls.forEach((other,j)=>{
+   if(j===i||!other||typeof other!=="object"||wallFloorOf(other)!==wallFloorOf(item))return;
+   const oa=finitePoint(other.a),ob=finitePoint(other.b);if(oa&&ob)others.push(oa,ob);
+  });
+  if(others.length<4)return; // fewer than two other walls: footprint underdetermined
+  const lo={x:Math.min(...others.map(p=>p.x)),y:Math.min(...others.map(p=>p.y))};
+  const hi={x:Math.max(...others.map(p=>p.x)),y:Math.max(...others.map(p=>p.y))};
+  for(const [pointKey,p] of [["a",a],["b",b]])for(const axis of ["x","y"])
+   if(p[axis]<lo[axis]-margin||p[axis]>hi[axis]+margin)changed("walls["+i+"]."+pointKey+"."+axis,item[pointKey][axis],"(outside house bounds)");
+ });
  function walk(a,b,path){
   if(a===b)return;
   if(a===null||b===null||typeof a!=="object"||typeof b!=="object"||Array.isArray(a)!==Array.isArray(b)){changed(path,a,b);return;}
@@ -521,7 +547,7 @@ const units=["m","cm","mm","ft-in"];
 const factors={m:1,cm:100,mm:1000};
 function unitValue(m,unit){
  if(unit==="ft-in"){const neg=m<0?"-":"",inches=Math.abs(m)/.0254;let feet=Math.floor(inches/12),rest=round(inches-feet*12,6);if(rest>=12){feet++;rest=0;}return neg+feet+"' "+rest+'"';}
- return String(round(m*(factors[unit]||1),9));
+ return String(round(round(m,6)*(factors[unit]||1),6));
 }
 function parseUnit(value,unit){
  const s=String(value).trim();if(!s)return NaN;
@@ -550,6 +576,148 @@ function budgetSummary(m){const b=cleanBudget(m.budget),s=shoppingSummary(m),row
 // paint a blank or half image. Validate the container before decode so a
 // damaged trace file is rejected like any other invalid upload.
 const CRC_TABLE=(()=>{const table=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);table[n]=c>>>0;}return table;})();
+// JPEG entropy data can be badly damaged while SOI/EOI stay intact, and
+// browser decoders then silently paint gray fill. Validate the marker
+// structure and, for sequential Huffman files, strictly decode the entropy
+// stream's block accounting: every MCU must decode with valid Huffman codes
+// and exactly 64 coefficients per block, ending precisely at EOI.
+function jpegHuffmanTable(counts,symbols){
+ const codes=new Map();let code=0,idx=0;
+ for(let len=1;len<=16;len++){for(let n=0;n<counts[len-1];n++){codes.set(len+":"+code,symbols[idx++]);code++;}code<<=1;}
+ return codes;
+}
+function jpegEntropyDecodes(u,start,end,sof,scanComps,dht,dri){
+ let pos=start,bitBuf=0,bitCnt=0;
+ const tables=new Map();
+ for(const sc of scanComps)for(const [kind,id] of [["dc",sc.td],["ac",sc.ta]]){
+  const key=kind+id;if(tables.has(key))continue;
+  const def=dht.get((kind==="dc"?0:4)+id);if(!def)return false;
+  tables.set(key,jpegHuffmanTable(def.counts,def.symbols));
+ }
+ function nextByte(){
+  if(pos>=end)return -1;
+  const b=u[pos++];
+  if(b===0xff){
+   if(pos>=end)return -1;
+   const m=u[pos];
+   if(m===0x00){pos++;return 0xff;}
+   if(m>=0xd0&&m<=0xd7){pos++;bitCnt=0;bitBuf=0;return nextByte();}
+   return -1;
+  }
+  return b;
+ }
+ function readBit(){
+  if(bitCnt===0){const b=nextByte();if(b<0)return -1;bitBuf=b;bitCnt=8;}
+  const bit=(bitBuf>>7)&1;bitBuf=(bitBuf<<1)&255;bitCnt--;return bit;
+ }
+ function readBits(n){let v=0;for(let i=0;i<n;i++){const b=readBit();if(b<0)return -1;v=(v<<1)|b;}return v;}
+ function decodeSymbol(table){
+  let code=0;
+  for(let len=1;len<=16;len++){const b=readBit();if(b<0)return -1;code=(code<<1)|b;const key=len+":"+code;if(table.has(key))return table.get(key);}
+  return -1;
+ }
+ function decodeBlock(sc){
+  const dcTable=tables.get("dc"+sc.td),acTable=tables.get("ac"+sc.ta);
+  const cat=decodeSymbol(dcTable);if(cat<0||cat>15)return false;
+  if(cat>0&&readBits(cat)<0)return false;
+  let k=1;
+  while(k<64){
+   const rs=decodeSymbol(acTable);if(rs<0)return false;
+   const run=rs>>4,size=rs&15;
+   if(size===0){if(run!==15)break;k+=16;continue;}
+   k+=run;if(k>63)return false;
+   if(readBits(size)<0)return false;
+   k++;
+  }
+  return k<=64;
+ }
+ const hMax=Math.max(...sof.comps.map(c=>c.hs)),vMax=Math.max(...sof.comps.map(c=>c.vs));
+ let mcus;
+ if(scanComps.length>1){
+  mcus=Math.ceil(sof.w/(8*hMax))*Math.ceil(sof.h/(8*vMax));
+ }else{
+  const c=scanComps[0].comp;
+  mcus=Math.ceil(Math.ceil(sof.w*c.hs/hMax)/8)*Math.ceil(Math.ceil(sof.h*c.vs/vMax)/8);
+ }
+ let sinceRestart=0;
+ for(let m=0;m<mcus;m++){
+  if(dri>0&&sinceRestart===dri){bitCnt=0;bitBuf=0;sinceRestart=0;}
+  for(const sc of scanComps){
+   const blocks=scanComps.length>1?sc.comp.hs*sc.comp.vs:1;
+   for(let b=0;b<blocks;b++)if(!decodeBlock(sc))return false;
+  }
+  sinceRestart++;
+ }
+ // After the final MCU only padding bits to the byte boundary may remain.
+ if(bitCnt>0){const padMask=(1<<bitCnt)-1;if((bitBuf>>(8-bitCnt))!==padMask&&bitBuf!==0)return false;}
+ return pos>=end||(pos===end-0&&bitCnt===0)||pos<=end&&u.subarray(pos,end).every(b=>b===0xff);
+}
+function jpegLooksComplete(u,dv){
+ if(u.length<20||u[0]!==0xff||u[1]!==0xd8)return false;
+ let off=2,sof=null,dri=0,scans=0,sawDQT=false;
+ const dht=new Map();
+ while(off+2<=u.length){
+  if(u[off]!==0xff)return false;
+  let m=u[off+1];
+  while(m===0xff){off++;if(off+1>=u.length)return false;m=u[off+1];}
+  if(m===0xd9)return scans>0&&off+2===u.length;
+  if(m===0x01||(m>=0xd0&&m<=0xd8))return false;
+  if(off+4>u.length)return false;
+  const len=dv.getUint16(off+2);if(len<2||off+2+len>u.length)return false;
+  const p=off+4,segEnd=off+2+len;
+  if(m===0xc0||m===0xc1||m===0xc2){
+   if(sof)return false;
+   const prec=u[p],h=dv.getUint16(p+1),w=dv.getUint16(p+3),nc=u[p+5];
+   if(prec!==8||!h||!w||nc<1||nc>4||len!==8+3*nc)return false;
+   sof={type:m,w,h,comps:[]};
+   for(let c=0;c<nc;c++){
+    const hv=u[p+7+3*c],hs=hv>>4,vs=hv&15;
+    if(hs<1||hs>4||vs<1||vs>4)return false;
+    sof.comps.push({id:u[p+6+3*c],hs,vs});
+   }
+  }else if(m===0xc4){
+   let q=p;
+   while(q<segEnd){
+    const tc=u[q]>>4,th=u[q]&15;if(tc>1||th>3||q+17>segEnd)return false;
+    const counts=Array.from(u.subarray(q+1,q+17)),total=counts.reduce((a,b)=>a+b,0);
+    if(total>256||q+17+total>segEnd)return false;
+    dht.set(tc*4+th,{counts,symbols:u.subarray(q+17,q+17+total)});
+    q+=17+total;
+   }
+   if(q!==segEnd)return false;
+  }else if(m===0xdb){
+   sawDQT=true;
+  }else if(m===0xdd){
+   if(len!==4)return false;dri=dv.getUint16(p);
+  }else if(m===0xda){
+   if(!sof||!sawDQT)return false;
+   const ns=u[p];if(ns<1||ns>4||len!==6+2*ns)return false;
+   const scanComps=[];
+   for(let c=0;c<ns;c++){
+    const comp=sof.comps.find(v=>v.id===u[p+1+2*c]);if(!comp)return false;
+    const tt=u[p+2+2*c];scanComps.push({comp,td:tt>>4,ta:tt&15});
+   }
+   let i=segEnd,end=-1;
+   while(i<u.length-1){
+    if(u[i]===0xff){
+     const mm=u[i+1];
+     if(mm===0x00||(mm>=0xd0&&mm<=0xd7)){i+=2;continue;}
+     if(mm===0xff){i++;continue;}
+     end=i;break;
+    }
+    i++;
+   }
+   if(end<0||end===segEnd)return false;
+   if(sof.type!==0xc2&&!jpegEntropyDecodes(u,segEnd,end,sof,scanComps,dht,dri))return false;
+   scans++;
+   off=end;continue;
+  }else if(m>=0xc3&&m<=0xcf&&m!==0xc4&&m!==0xc8&&m!==0xcc){
+   return false; // arithmetic-coded or lossless SOF: unsupported by browser decoders here
+  }
+  off=segEnd;
+ }
+ return false;
+}
 function imageLooksComplete(bytes,mime){
  if(!bytes||bytes.byteLength<12)return false;
  const u=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes),dv=new DataView(u.buffer,u.byteOffset,u.byteLength);
@@ -571,7 +739,7 @@ function imageLooksComplete(bytes,mime){
   return false;
  }
  if(mime==="image/jpeg"||(u[0]===0xff&&u[1]===0xd8))
-  return u.length>20&&u[0]===0xff&&u[1]===0xd8&&u[u.length-2]===0xff&&u[u.length-1]===0xd9;
+  return jpegLooksComplete(u,dv);
  if(mime==="image/webp"||ascii(0,4)==="RIFF"){
   if(u.length<20||ascii(0,4)!=="RIFF"||ascii(8,4)!=="WEBP"||dv.getUint32(4,true)+8!==u.length)return false;
   let off=12,found=false;
@@ -606,7 +774,7 @@ const BLUETOOTH_PROFILES=Object.freeze({
 function parseBluetoothText(raw,defaultUnit="m"){
  const text=String(raw??"").trim();
  if(!text||text.length>120)return null;
- const cleaned=text.replace(/[\r\n\0]+/g," ").replace(/^[^0-9+\-.]+(?=\d|[+\-]\d)/,"").trim();
+ const cleaned=text.replace(/[\r\n\0]+/g," ").replace(/^(?:dist(?:ance)?|d|l(?:en(?:gth)?)?|meas(?:urement)?|val(?:ue)?|reading)\s*[:=]\s*/i,"").trim();
  const ftIn=cleaned.match(/^([+-]?\d+)\s*(?:'|’|ft)\s*(\d+(?:\.\d+)?)\s*(?:"|”|in)?$/i);
  if(ftIn){
   const feet=Number(ftIn[1]),inch=Number(ftIn[2]);
@@ -772,15 +940,21 @@ function parseZipEntries(input){
 function downsampleXYZ(arr,maxPoints=120000){
  const total=Math.floor(arr.length/3);
  if(total<=maxPoints)return arr instanceof Float32Array?arr:Float32Array.from(arr);
- const step=total/maxPoints,out=new Float32Array(maxPoints*3);
- for(let i=0;i<maxPoints;i++){
-  const idx=Math.min(total-1,Math.floor(i*step))*3;
-  out[i*3]=arr[idx];out[i*3+1]=arr[idx+1];out[i*3+2]=arr[idx+2];
+ // Seeded reservoir sampling: uniform regardless of vertex ordering. A fixed
+ // stride (total/maxPoints) aliases with periodic vertex orderings and can
+ // silently delete a whole wall whose points sit on the skipped indices (#156).
+ let seed=0x9e3779b9;
+ const rand=()=>{seed=(seed+0x6d2b79f5)>>>0;let t=seed;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};
+ const out=new Float32Array(maxPoints*3);
+ for(let i=0;i<maxPoints;i++){out[i*3]=arr[i*3];out[i*3+1]=arr[i*3+1];out[i*3+2]=arr[i*3+2];}
+ for(let i=maxPoints;i<total;i++){
+  const j=Math.floor(rand()*(i+1));
+  if(j<maxPoints){out[j*3]=arr[i*3];out[j*3+1]=arr[i*3+1];out[j*3+2]=arr[i*3+2];}
  }
  return out;
 }
 function parseObjScan(text,maxPoints){
- const verts=[];let unitHint=null;
+ const verts=[];let unitHint=null,malformed=0;
  const lines=text.split(/\r?\n/);
  for(let i=0;i<lines.length;i++){
   const line=lines[i].trim();
@@ -792,15 +966,19 @@ function parseObjScan(text,maxPoints){
   }
   if(line[0]==="v"&&(line[1]===" "||line[1]==="\t")){
    const parts=line.split(/\s+/);
-   if(parts.length>=4){
-    const x=Number(parts[1]),y=Number(parts[2]),z=Number(parts[3]);
-    if(Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(z)&&Math.abs(x)<1e6&&Math.abs(y)<1e6&&Math.abs(z)<1e6){
-     verts.push(x,y,z);
-    }
-   }
+   const x=Number(parts[1]),y=Number(parts[2]),z=Number(parts[3]);
+   if(parts.length>=4&&Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(z)&&Math.abs(x)<1e6&&Math.abs(y)<1e6&&Math.abs(z)<1e6){
+    verts.push(x,y,z);
+   }else malformed++;
+  }else if(line[0]==="f"&&(line[1]===" "||line[1]==="\t")){
+   // A face referencing vertices that do not exist means the file was cut
+   // short or corrupted; count it so the import can warn instead of silently
+   // producing a wrong-sized plan (#158).
+   const idx=line.split(/\s+/).slice(1).map(tok=>parseInt(tok.split("/")[0],10));
+   if(idx.length<3||idx.some(n=>!Number.isFinite(n)||n===0||Math.abs(n)>verts.length))malformed++;
   }
  }
- return {format:"obj",upAxisHint:"y",unitScaleHint:unitHint==="cm"?.01:unitHint==="mm"?.001:unitHint==="ft"?.3048:unitHint==="in"?.0254:null,rawCount:Math.floor(verts.length/3),points:downsampleXYZ(verts,maxPoints)};
+ return {format:"obj",upAxisHint:"y",unitScaleHint:unitHint==="cm"?.01:unitHint==="mm"?.001:unitHint==="ft"?.3048:unitHint==="in"?.0254:null,rawCount:Math.floor(verts.length/3),points:downsampleXYZ(verts,maxPoints),warnings:malformed?["scan-malformed-lines"]:[]};
 }
 function parsePlyScan(u,maxPoints){
  const maxHeader=Math.min(u.length,32768);
@@ -810,7 +988,7 @@ function parsePlyScan(u,maxPoints){
    let j=i+10;if(u[j]===13)j++;if(u[j]===10)j++;headerEnd=j;break;
   }
  }
- if(headerEnd<0)throw new Error("Invalid PLY header");
+ if(headerEnd<0)throw new Error(t("掃描檔案格式不正確"));
  const header=decodeUtf8(u.subarray(0,headerEnd)).split(/\r?\n/);
  let fmt="ascii",curElem=null;const elements=[];
  const sizes={char:1,int8:1,uchar:1,uint8:1,short:2,int16:2,ushort:2,uint16:2,int:4,int32:4,uint:4,uint32:4,float:4,float32:4,double:8,float64:8};
@@ -821,13 +999,13 @@ function parsePlyScan(u,maxPoints){
   else if(p[0]==="element"){curElem={name:p[1],count:Number(p[2])||0,props:[],byteSize:0,fixed:true};elements.push(curElem);}
   else if(p[0]==="property"&&curElem){
    if(p[1]==="list"){curElem.fixed=false;curElem.props.push({list:true});}
-   else {const sz=sizes[p[1]];if(!sz)throw new Error("Unsupported PLY type: "+p[1]);curElem.props.push({name:p[p.length-1],type:p[1],size:sz,offset:curElem.byteSize});curElem.byteSize+=sz;}
+   else {const sz=sizes[p[1]];if(!sz)throw new Error(t("掃描檔案格式不正確"));curElem.props.push({name:p[p.length-1],type:p[1],size:sz,offset:curElem.byteSize});curElem.byteSize+=sz;}
   }
  }
  const vElem=elements.find(e=>e.name==="vertex");
  if(!vElem||!vElem.count)return {format:"ply",upAxisHint:null,unitScaleHint:null,rawCount:0,points:new Float32Array(0)};
  const px=vElem.props.find(p=>p.name==="x"),py=vElem.props.find(p=>p.name==="y"),pz=vElem.props.find(p=>p.name==="z");
- if(!px||!py||!pz)throw new Error("PLY missing x/y/z vertex properties");
+ if(!px||!py||!pz)throw new Error(t("掃描檔案格式不正確"));
  const out=[];
  if(fmt==="ascii"){
   let skipLines=0;for(const e of elements){if(e===vElem)break;skipLines+=e.count;}
@@ -850,9 +1028,9 @@ function parsePlyScan(u,maxPoints){
   return {format:"ply",upAxisHint:null,unitScaleHint:null,rawCount:vElem.count,points:downsampleXYZ(out,maxPoints)};
  }
  const le=fmt==="binary_little_endian";
- if(!le&&fmt!=="binary_big_endian")throw new Error("Unsupported PLY format: "+fmt);
+ if(!le&&fmt!=="binary_big_endian")throw new Error(t("掃描檔案格式不正確"));
  let startOff=headerEnd;
- for(const e of elements){if(e===vElem)break;if(!e.fixed)throw new Error("Unsupported variable element before vertex");startOff+=e.count*e.byteSize;}
+ for(const e of elements){if(e===vElem)break;if(!e.fixed)throw new Error(t("掃描檔案格式不正確"));startOff+=e.count*e.byteSize;}
  const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);
  const readProp=(base,p)=>{
   const off=base+p.offset;
@@ -983,9 +1161,9 @@ function parseGltfJsonScan(gltf,bin,maxPoints){
  return {format:"glb",upAxisHint:"y",unitScaleHint:null,rawCount,points:downsampleXYZ(pts,maxPoints)};
 }
 function parseGlbScan(u,maxPoints){
- if(u.length<12)throw new Error("Invalid GLB header");
+ if(u.length<12)throw new Error(t("掃描檔案格式不正確"));
  const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);
- if(dv.getUint32(0,true)!==0x46546c67)throw new Error("Invalid GLB magic");
+ if(dv.getUint32(0,true)!==0x46546c67)throw new Error(t("掃描檔案格式不正確"));
  let off=12,json=null,bin=null;
  while(off+8<=u.length){
   const len=dv.getUint32(off,true),type=dv.getUint32(off+4,true);off+=8;
@@ -994,7 +1172,7 @@ function parseGlbScan(u,maxPoints){
   else if(type===0x004e4942)bin=u.subarray(off,off+len);
   off+=len;
  }
- if(!json)throw new Error("GLB missing JSON chunk");
+ if(!json)throw new Error(t("掃描檔案格式不正確"));
  return parseGltfJsonScan(json,bin,maxPoints);
 }
 function mapRoomPlanCategory(raw){
@@ -1019,12 +1197,16 @@ function parseRoomPlanJson(obj){
   return {format:"json",upAxisHint:"y",unitScaleHint:null,rawCount:Math.floor(pts.length/3),points:downsampleXYZ(pts,120000)};
  }
  if(!Array.isArray(obj.walls))return null;
- const walls=[],openings=[],furniture=[],wallBase=new Map(),roomWallIds=new Map();
+ const walls=[],openings=[],furniture=[],wallBase=new Map(),roomWallIds=new Map(),skippedWallIds=new Set();
+ let missingDims=0;
+ const hasDims=d=>Array.isArray(d)&&d.length>=2&&Number.isFinite(Number(d[0]))&&Number.isFinite(Number(d[1]));
  for(const w of obj.walls.slice(0,OBJECT_LIMITS.walls)){
   if(!w)continue;
-  const m=flattenMat4(w.transform);const dims=Array.isArray(w.dimensions)?w.dimensions:[2,2.7,.13];
+  const m=flattenMat4(w.transform);if(m&&!hasDims(w.dimensions))missingDims++;const dims=Array.isArray(w.dimensions)?w.dimensions:[2,2.7,.13];
   if(m&&dims.length>=2){
-   const len=clamp(num(dims[0],2),.1,100),h=clamp(num(dims[1],2.7),1.7,6),thick=clamp(num(dims[2],.13),.05,.8);
+   const rawLen=Number(dims[0]);
+   if(!Number.isFinite(rawLen)||rawLen<.1){if(typeof w.identifier==="string")skippedWallIds.add(w.identifier);continue;}
+   const len=clamp(rawLen,.1,100),h=clamp(num(dims[1],2.7),1.7,6),thick=clamp(num(dims[2],.13),.05,.8);
    const ax=m[0],az=m[2],n=Math.hypot(ax,az)||1,dx=(ax/n)*len/2,dz=(az/n)*len/2,cx=m[12],cz=m[14];
    if(n<.01||Math.max(Math.abs(cx-dx),Math.abs(cx+dx),Math.abs(cz-dz),Math.abs(cz+dz))>1000)continue;
    const wPlan=wall([cx-dx,cz-dz],[cx+dx,cz+dz],{height:h,thickness:thick});
@@ -1032,15 +1214,18 @@ function parseRoomPlanJson(obj){
    wallBase.set(wPlan.id,m[13]-h/2);
    if(typeof w.identifier==="string")roomWallIds.set(w.identifier,wPlan);
   }else if(w.a&&w.b){
-   walls.push(wall([num(w.a.x),num(w.a.y)],[num(w.b.x),num(w.b.y)],{height:clamp(num(w.height,2.7),1.7,6),thickness:clamp(num(w.thickness,.13),.05,.8)}));
+   const ax=num(w.a.x),ay=num(w.a.y),bx=num(w.b.x),by=num(w.b.y);
+   if(Math.hypot(bx-ax,by-ay)<.1){if(typeof w.identifier==="string")skippedWallIds.add(w.identifier);continue;}
+   walls.push(wall([ax,ay],[bx,by],{height:clamp(num(w.height,2.7),1.7,6),thickness:clamp(num(w.thickness,.13),.05,.8)}));
   }
  }
  const attachOpening=(item,kind)=>{
-  const m=flattenMat4(item.transform),dims=Array.isArray(item.dimensions)?item.dimensions:[.9,2.1,.13];
+  const m=flattenMat4(item.transform);if(m&&!hasDims(item.dimensions))missingDims++;const dims=Array.isArray(item.dimensions)?item.dimensions:[.9,2.1,.13];
   if(!m||!walls.length)return;
   const p=point(m[12],m[14]);
   let best=null;
   const parent=roomWallIds.get(item.parentIdentifier);
+  if(!parent&&typeof item.parentIdentifier==="string"&&skippedWallIds.has(item.parentIdentifier))return;
   for(const w of parent?[parent]:walls){const hit=distancePointSegment(p,w.a,w.b);if(!best||hit.distance<best.hit.distance)best={wall:w,hit};}
   if(!best||best.hit.distance>1.2)return;
   const len=length(best.wall.a,best.wall.b);if(len<.4)return;
@@ -1054,13 +1239,13 @@ function parseRoomPlanJson(obj){
  for(const w of Array.isArray(obj.windows)?obj.windows.slice(0,OBJECT_LIMITS.openings-openings.length):[])if(w)attachOpening(w,"window");
  for(const f of Array.isArray(obj.objects)?obj.objects.slice(0,OBJECT_LIMITS.furniture):[]){
   if(!f)continue;
-  const m=flattenMat4(f.transform),dims=Array.isArray(f.dimensions)?f.dimensions:[1,1,1];
+  const m=flattenMat4(f.transform);if(m&&!hasDims(f.dimensions))missingDims++;const dims=Array.isArray(f.dimensions)?f.dimensions:[1,1,1];
   if(!m)continue;
   const type=mapRoomPlanCategory(f.category);
   const cat=catalog.find(c=>c.type===type)||catalog[catalog.length-1];
   furniture.push({id:uid(),type:cat.type,name:cat.name,x:m[12],y:m[14],w:clamp(num(dims[0],cat.w),.1,15),d:clamp(num(dims[2],cat.d),.1,15),h:clamp(num(dims[1],cat.h),.1,6),rotation:Math.atan2(m[2],m[0]),locked:false,color:cat.color,floor:0});
  }
- return {format:"roomplan-json",upAxisHint:"y",unitScaleHint:1,rawCount:walls.length,points:new Float32Array(0),capturedRoom:{walls,openings,furniture}};
+ return {format:"roomplan-json",upAxisHint:"y",unitScaleHint:1,rawCount:walls.length,points:new Float32Array(0),capturedRoom:{walls,openings,furniture},warnings:missingDims?["scan-missing-dimensions"]:[]};
 }
 function parseUsdaText(text,maxPoints){
  const pts=[];let tx=0,ty=0,tz=0,sx=1,sy=1,sz=1;
@@ -1086,18 +1271,18 @@ function parseLidarScan(input,filename="",options={}){
  if(typeof input==="string"){
   const trimmed=input.trim();
   if(name.endsWith(".json")||trimmed.startsWith("{")){
-   const parsed=parseRoomPlanJson(JSON.parse(trimmed));
+   let parsedJson;try{parsedJson=JSON.parse(trimmed);}catch{throw new Error(t("掃描檔案格式不正確"));}const parsed=parseRoomPlanJson(parsedJson);
    if(parsed)return parsed;
-   throw new Error("Unsupported JSON scan format");
+   throw new Error(t("不支援的 JSON 掃描格式"));
   }
   if(name.endsWith(".usda")||trimmed.startsWith("#usda"))return parseUsdaText(input,maxPoints);
   if(name.endsWith(".stl")||/^solid\b/i.test(trimmed))return parseStlScan(new TextEncoder().encode(input),maxPoints);
   if(name.endsWith(".ply")||trimmed.startsWith("ply"))return parsePlyScan(new TextEncoder().encode(input),maxPoints);
-  if(name.endsWith(".gltf")||trimmed.includes('"asset"'))return parseGltfJsonScan(JSON.parse(trimmed),null,maxPoints);
+  if(name.endsWith(".gltf")||trimmed.includes('"asset"')){let gltfJson;try{gltfJson=JSON.parse(trimmed);}catch{throw new Error(t("掃描檔案格式不正確"));}return parseGltfJsonScan(gltfJson,null,maxPoints);}
   if(name.endsWith(".xyz")||name.endsWith(".pts")||name.endsWith(".csv")||name.endsWith(".txt"))return parseXyzScan(input,maxPoints);
   return parseObjScan(input,maxPoints);
  }
- const u=toUint8(input);if(!u||!u.length)throw new Error("Empty scan file");
+ const u=toUint8(input);if(!u||!u.length)throw new Error(t("掃描檔案是空的"));
  if(u.length>=4&&u[0]===0x67&&u[1]===0x6c&&u[2]===0x54&&u[3]===0x46)return parseGlbScan(u,maxPoints);
  if(name.endsWith(".usdz")||(u[0]===0x50&&u[1]===0x4b&&u[2]===0x03&&u[3]===0x04)){
   const entries=parseZipEntries(u);
@@ -1112,15 +1297,15 @@ function parseLidarScan(input,filename="",options={}){
   const compressed=entries.find(e=>e.method===8&&/\.(usda|obj|ply|stl|glb|json)$/i.test(e.name));
   if(compressed)return {ok:false,code:"compressed-scan",entry:compressed};
   if(hasUsdc)return {ok:false,code:"binary-usdc",format:"usdz",rawCount:0,points:new Float32Array(0)};
-  throw new Error("No supported geometry found inside USDZ archive");
+  throw new Error(t("USDZ 內找不到支援的幾何資料"));
  }
  if(name.endsWith(".ply")||(u.length>=3&&u[0]===112&&u[1]===108&&u[2]===121))return parsePlyScan(u,maxPoints);
  if(name.endsWith(".stl"))return parseStlScan(u,maxPoints);
  const txt=decodeUtf8(u);
  if(name.endsWith(".json")||txt.trimStart().startsWith("{")){
-  if(name.endsWith(".gltf")||txt.includes('"accessors"'))return parseGltfJsonScan(JSON.parse(txt),null,maxPoints);
-  const rp=parseRoomPlanJson(JSON.parse(txt));if(rp)return rp;
-  throw new Error("Unsupported JSON scan format");
+  if(name.endsWith(".gltf")||txt.includes('"accessors"')){let gj;try{gj=JSON.parse(txt);}catch{throw new Error(t("掃描檔案格式不正確"));}return parseGltfJsonScan(gj,null,maxPoints);}
+  let rpJson;try{rpJson=JSON.parse(txt);}catch{throw new Error(t("掃描檔案格式不正確"));}const rp=parseRoomPlanJson(rpJson);if(rp)return rp;
+  throw new Error(t("不支援的 JSON 掃描格式"));
  }
  if(name.endsWith(".usda")||txt.trimStart().startsWith("#usda"))return parseUsdaText(txt,maxPoints);
  if(name.endsWith(".xyz")||name.endsWith(".pts")||name.endsWith(".csv")||name.endsWith(".txt"))return parseXyzScan(txt,maxPoints);
@@ -1128,13 +1313,13 @@ function parseLidarScan(input,filename="",options={}){
 }
 const SCAN_FILE_LIMIT=50000000;
 async function readLidarFile(file){
- if(file.size>SCAN_FILE_LIMIT)throw new Error("Scan exceeds 50 MB");
+ if(file.size>SCAN_FILE_LIMIT)throw new Error(t("掃描檔案超過 50 MB"));
  return readLidarBytes(await file.arrayBuffer(),file.name);
 }
 async function readLidarBytes(buffer,filename){
  const scan=parseLidarScan(buffer,filename);
  if(scan.code!=="compressed-scan")return scan;
- if(typeof DecompressionStream!=="function")throw new Error("This browser cannot open compressed scan files");
+ if(typeof DecompressionStream!=="function")throw new Error(t("此瀏覽器無法開啟壓縮掃描檔案"));
  const reader=new Blob([scan.entry.bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
  const parts=[];let size=0;
  try{
@@ -1142,7 +1327,7 @@ async function readLidarBytes(buffer,filename){
    const {done,value}=await reader.read();
    if(done)break;
    size+=value.byteLength;
-   if(size>SCAN_FILE_LIMIT)throw new Error("Uncompressed scan exceeds 50 MB");
+   if(size>SCAN_FILE_LIMIT)throw new Error(t("解壓後掃描檔案超過 50 MB"));
    parts.push(value);
   }
  }finally{await reader.cancel();}
@@ -1164,7 +1349,7 @@ function extractFloorPlanFromScan(scan,options={}){
   const openings=(src.openings||[]).slice(0,OBJECT_LIMITS.openings).map(o=>({...o}));
   const wallHeight=walls.length?round(walls.reduce((s,w)=>s+w.height,0)/walls.length,2):2.7;
   const outBounds=getBounds({walls,furniture});
-  return {walls:walls.slice(0,OBJECT_LIMITS.walls),openings,furniture,measurements:[],wallHeight,dominantAngleDeg:0,bounds:outBounds,previewPoints:[],stats:{sourcePoints:scan.rawCount||walls.length,slicePoints:0,wallsDetected:walls.length,openingsDetected:openings.length,furnitureDetected:furniture.length,fallbackEnvelope:false,structured:true}};
+  return {walls:walls.slice(0,OBJECT_LIMITS.walls),openings,furniture,measurements:[],wallHeight,dominantAngleDeg:0,bounds:outBounds,previewPoints:[],stats:{sourcePoints:scan.rawCount||walls.length,slicePoints:0,wallsDetected:walls.length,openingsDetected:openings.length,furnitureDetected:furniture.length,fallbackEnvelope:false,structured:true,warnings:scan.warnings||[]}};
  }
  const pts=scan.points;if(!pts||pts.length<9)return null;
  const count=Math.floor(pts.length/3);
@@ -1351,14 +1536,15 @@ function extractFloorPlanFromScan(scan,options={}){
   }
  }
  let fallbackEnvelope=false;
+ const envelopeSegs=[
+  {a:point(envX0,envY0),b:point(envX1,envY0)},
+  {a:point(envX1,envY0),b:point(envX1,envY1)},
+  {a:point(envX1,envY1),b:point(envX0,envY1)},
+  {a:point(envX0,envY1),b:point(envX0,envY0)}
+ ];
  if(rawWalls.length<3||mode==="envelope"){
   fallbackEnvelope=mode!=="envelope";
-  rawWalls=[
-   {a:point(envX0,envY0),b:point(envX1,envY0)},
-   {a:point(envX1,envY0),b:point(envX1,envY1)},
-   {a:point(envX1,envY1),b:point(envX0,envY1)},
-   {a:point(envX0,envY1),b:point(envX0,envY0)}
-  ];
+  rawWalls=envelopeSegs;
  }
  const walls=[],openings=[],seenKeys=new Set();
  const doorGaps=[];
@@ -1366,9 +1552,11 @@ function extractFloorPlanFromScan(scan,options={}){
  const groupCollinear=(segs,horiz)=>{
   const buckets=[];
   for(const s of segs){
-   const isH=Math.abs(s.a.y-s.b.y)<1e-4,isV=Math.abs(s.a.x-s.b.x)<1e-4;
+   // Endpoint snapping can tilt an axis-aligned segment by a few mm; use a
+   // small tolerance and the averaged coordinate instead of dropping it (#156).
+   const isH=Math.abs(s.a.y-s.b.y)<=.03&&Math.abs(s.a.x-s.b.x)>.03,isV=Math.abs(s.a.x-s.b.x)<=.03&&Math.abs(s.a.y-s.b.y)>.03;
    if((horiz&&!isH)||(!horiz&&!isV))continue;
-   const coord=horiz?s.a.y:s.a.x;
+   const coord=horiz?(s.a.y+s.b.y)/2:(s.a.x+s.b.x)/2;
    const lo=horiz?Math.min(s.a.x,s.b.x):Math.min(s.a.y,s.b.y);
    const hi=horiz?Math.max(s.a.x,s.b.x):Math.max(s.a.y,s.b.y);
    let b=buckets.find(v=>Math.abs(v.coord-coord)<.05);
@@ -1395,9 +1583,12 @@ function extractFloorPlanFromScan(scan,options={}){
   }
   return out;
  };
- const finalRaw=rawWalls.length>=3&&!fallbackEnvelope&&mode!=="envelope"
+ let finalRaw=rawWalls.length>=3&&!fallbackEnvelope&&mode!=="envelope"
   ?[...groupCollinear(rawWalls,true),...groupCollinear(rawWalls,false)]
   :rawWalls;
+ // Grouping can still collapse the plan below a usable room; fall back to the
+ // envelope (flagged in stats) instead of importing a fragment (#156).
+ if(mode!=="envelope"&&finalRaw.length<3){fallbackEnvelope=true;doorGaps.length=0;finalRaw=envelopeSegs;}
  for(const seg of finalRaw){
   if(length(seg.a,seg.b)<.2)continue;
   const k1=round(seg.a.x,1)+","+round(seg.a.y,1)+"|"+round(seg.b.x,1)+","+round(seg.b.y,1);
@@ -1424,7 +1615,7 @@ function extractFloorPlanFromScan(scan,options={}){
  return {
   walls,openings,furniture:[],measurements:[],wallHeight,dominantAngleDeg:round(bestAngle,1),
   bounds:outBounds,previewPoints,
-  stats:{sourcePoints:scan.rawCount||count,slicePoints:sCount,wallsDetected:walls.length,openingsDetected:openings.length,furnitureDetected:0,fallbackEnvelope,upAxis,unitScale,structured:false}
+  stats:{sourcePoints:scan.rawCount||count,slicePoints:sCount,wallsDetected:walls.length,openingsDetected:openings.length,furnitureDetected:0,fallbackEnvelope,upAxis,unitScale,structured:false,warnings:scan.warnings||[]}
  };
 }
 function sampleLidarObj(){

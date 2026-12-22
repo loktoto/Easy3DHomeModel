@@ -63,6 +63,12 @@ test("Bluetooth text parser supports m, cm, mm, ft-in, and rejects invalid readi
   assert.equal(G.parseBluetoothText("0"), null);
   assert.equal(G.parseBluetoothText("-2.5 m"), null);
   assert.equal(G.parseBluetoothText("hello"), null);
+  assert.equal(G.parseBluetoothText("abc123"), null);
+  assert.equal(G.parseBluetoothText("xyz2.5 m"), null);
+  assert.equal(G.parseBluetoothText("a1b2"), null);
+  assert.equal(G.parseBluetoothText("123abc"), null);
+  assert.equal(G.parseBluetoothText("DIST=3.452 m").meters, 3.452);
+  assert.equal(G.parseBluetoothText("len: 345.2 cm").meters, 3.452);
 });
 
 test("Bluetooth binary BLE payload parser decodes Leica DISTO, Bosch MT, Nordic UART, and uint16-mm", () => {

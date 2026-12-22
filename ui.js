@@ -84,7 +84,7 @@
     if (!visible.length) {
       const empty = document.createElement("p");
       empty.className = "palette-empty";
-      empty.textContent = "—";
+      empty.textContent = window.EasyHomeI18n ? window.EasyHomeI18n.t("沒有符合的指令") : "沒有符合的指令";
       list.append(empty);
       return;
     }
